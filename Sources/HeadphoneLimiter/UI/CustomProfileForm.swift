@@ -22,7 +22,7 @@ struct CustomProfileDraft {
         voltage = Self.format(profile.spec.outputVoltage)
     }
 
-    var needsImpedance: Bool { connection == .macJack || (connection == .externalAmp && unit == .perMilliwatt) }
+    var needsImpedance: Bool { HeadphoneSpec(connection: connection, unit: unit).needsImpedance }
 
     /// Only the fields that apply to the chosen connection.
     var spec: HeadphoneSpec {
@@ -40,44 +40,49 @@ struct CustomProfileDraft {
     /// The profile to save, or nil while the name or specs are invalid.
     var profile: HeadphoneProfile? {
         guard !trimmedName.isEmpty else { return nil }
-        return try? HeadphoneProfile(id: id ?? HeadphoneProfile.newCustomID(), name: trimmedName, spec: spec)
+        return try? HeadphoneProfile(customID: id ?? HeadphoneProfile.newCustomID(), name: trimmedName, spec: spec)
     }
 
-    /// Accepts a plain number in the user's locale (e.g. "96,5" in Czech) or with a dot; anything else is rejected.
-    private static func parse(_ text: String) -> Double? {
-        let text = text.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return nil }
-
+    /// Reads a plain number in the user's locale (e.g. "96,5" in Czech).
+    private static let parser: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.isLenient = false
-        return formatter.number(from: text)?.doubleValue ?? Double(text)
-    }
+        return formatter
+    }()
 
-    private static func format(_ value: Double?) -> String {
-        guard let value else { return "" }
+    private static let formatter: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.usesGroupingSeparator = false
         formatter.maximumFractionDigits = 2
-        return formatter.string(from: value as NSNumber) ?? ""
+        return formatter
+    }()
+
+    /// Accepts a number in the user's locale or with a dot; anything else is rejected.
+    private static func parse(_ text: String) -> Double? {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return nil }
+        return parser.number(from: text)?.doubleValue ?? Double(text)
+    }
+
+    private static func format(_ value: Double?) -> String {
+        value.flatMap { formatter.string(from: $0 as NSNumber) } ?? ""
     }
 }
 
 /// Enter or edit a custom headphone profile; shows the resulting full-volume level live.
 struct CustomProfileForm: View {
-    @ObservedObject var limiter: Limiter
     @Binding var draft: CustomProfileDraft?
-    /// Called after saving, e.g. to close the picker the form was opened from.
-    var onSave: () -> Void = {}
+    /// Output of this Mac's headphone jack, for the level of Mac Headphone Jack profiles.
+    let jack: JackVoltage
+    let save: (HeadphoneProfile) -> Void
+    let delete: (_ id: String) -> Void
 
     var body: some View {
         if let current = draft {
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(current.id == nil ? "Custom headphones" : "Edit headphones")
-                        .font(.callout.weight(.medium))
-
                     TextField("Name", text: field(\.name))
                         .textFieldStyle(.roundedBorder)
 
@@ -99,12 +104,12 @@ struct CustomProfileForm: View {
                             numberRow("Impedance", text: field(\.impedance)) { unitLabel("Ω") }
                         }
                         if current.connection == .externalAmp {
-                            numberRow("Max output", text: field(\.voltage)) { unitLabel("V RMS") }
+                            numberRow("Voltage", text: field(\.voltage)) { unitLabel("V") }
                         }
                     }
 
                     Divider()
-                    result(current.spec.fullScaleLevel())
+                    result(current.spec.fullScaleLevel(jack: jack))
                     buttons(current)
                 }
             }
@@ -115,14 +120,15 @@ struct CustomProfileForm: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             switch level {
             case .success(let level):
-                Text(String(format: "≈ %.1f dB", level))
+                Text("≈ \(Int(level.rounded())) dB")
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                Text("at full volume").font(.caption).foregroundStyle(.secondary)
-            case .failure(let issue):
-                Label(issue.message, systemImage: "exclamationmark.circle")
+            case .failure(.outOfRange(let field)):
+                Label(Self.rangeText(field), systemImage: "exclamationmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
+            case .failure(.missing):
+                EmptyView()
             }
         }
         .frame(minHeight: 28)
@@ -132,7 +138,7 @@ struct CustomProfileForm: View {
         HStack {
             if let id = current.id {
                 Button("Delete", role: .destructive) {
-                    limiter.deleteCustomProfile(id: id)
+                    delete(id)
                     draft = nil
                 }
                 .buttonStyle(.borderless)
@@ -143,15 +149,25 @@ struct CustomProfileForm: View {
                 .keyboardShortcut(.cancelAction)
             Button("Save") {
                 guard let profile = current.profile else { return }
-                limiter.saveCustomProfile(profile)
+                save(profile)
                 draft = nil
-                onSave()
             }
             .keyboardShortcut(.defaultAction)
             .buttonStyle(.borderedProminent)
             .disabled(current.profile == nil)
         }
         .controlSize(.small)
+    }
+
+    /// The valid range of a field, e.g. "8–1000 Ω".
+    private static func rangeText(_ field: HeadphoneSpec.Field) -> String {
+        let unit = switch field {
+        case .sensitivity: "dB"
+        case .impedance: "Ω"
+        case .voltage: "V"
+        }
+        let number = FloatingPointFormatStyle<Double>.number.grouping(.never)
+        return "\(field.range.lowerBound.formatted(number))–\(field.range.upperBound.formatted(number)) \(unit)"
     }
 
     private func numberRow(

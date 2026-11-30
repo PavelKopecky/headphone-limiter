@@ -1,0 +1,137 @@
+import Combine
+
+/// Everything the popover shows, quantised to the display grain (1 dB for levels, 0.5 % for volume fractions)
+/// so that it changes, and is published, only when the picture would change.
+struct DisplaySnapshot: Equatable {
+    /// What the current output is.
+    enum Mode: Equatable {
+        case noDevice
+        /// A headphone-like output (jack, USB, Bluetooth) with no match and no stored choice.
+        case unknown(suggestion: HeadphoneProfile?)
+        /// Chosen as not headphones, or classified as speakers, HDMI, DisplayPort, AirPlay, virtual or aggregate.
+        case notLimited
+        case limiting(HeadphoneProfile)
+
+        /// The profile being applied, if any.
+        var profile: HeadphoneProfile? {
+            if case .limiting(let profile) = self { profile } else { nil }
+        }
+    }
+
+    /// How many recently chosen profiles the dropdown offers besides the current one.
+    static let maxRecentProfiles = 3
+
+    enum Zone: Equatable {
+        /// At least 5 dB under the limit.
+        case ok
+        /// Within 5 dB of the limit.
+        case loud
+        /// Over the limit, or lowered by the backstop in the last 2 s.
+        case over
+    }
+
+    /// Why the level is a bound rather than a measurement.
+    enum BoundCause: Equatable {
+        /// Audio capture has not been confirmed yet in this session.
+        case waiting
+        /// The tap delivered exact digital silence for 3 s while the output played, again after a restart, and capture
+        /// never worked for this code.
+        case probablyDenied
+        /// The tap could not start.
+        case tapError(String)
+    }
+
+    enum Reading: Equatable {
+        case silent
+        case muted
+        /// Measured level in dB SPL.
+        case level(Int, Zone)
+        /// The most a full-scale signal could reach at the current volume.
+        case bound(Int, cause: BoundCause)
+    }
+
+    var deviceName: String?
+    var mode: Mode
+    var enabled: Bool
+    /// Limit and calibration offset of the current profile, in whole dB.
+    var limit: Int
+    var offset: Int
+    var reading: Reading
+    /// Device volume, 0…1; nil when the device has no volume control.
+    var volume: Double?
+    /// Highest volume the limiter allows, 0…1; nil when not enforcing.
+    var ceiling: Double?
+    /// The volume is at the ceiling, or was pushed back to it in the last 2 s.
+    var ceilingEngaged: Bool
+    /// Incremented on every backstop reduction and every ceiling push, to key animations.
+    var reductionCount: Int
+    var ceilingPushCount: Int
+    /// A profile applies, but the device volume cannot be set, so nothing can be enforced.
+    var noVolumeControl: Bool
+    var customProfiles: [HeadphoneProfile]
+    /// Up to `maxRecentProfiles` recently chosen profiles, newest first, without the current one.
+    var recentProfiles: [HeadphoneProfile]
+    var showMenuBarLevel: Bool
+    var opensAtLogin: Bool
+    /// Output of this Mac's headphone jack, for the levels of Mac Headphone Jack profiles.
+    var jack: JackVoltage
+}
+
+/// What the menu bar item shows. Derived from the snapshot, with the level throttled by its publisher.
+struct MenuBarState: Equatable {
+    enum Variant: Equatable {
+        case active
+        /// Something needs the user: probably denied, tap error, no volume control, or an unknown output.
+        case attention
+        case disabled
+        /// No output, or an output that is not limited.
+        case inactive
+    }
+
+    var variant: Variant
+    /// The measured level, when it is shown.
+    var level: Int?
+}
+
+extension MenuBarState {
+    init(_ snapshot: DisplaySnapshot) {
+        switch snapshot.mode {
+        case .noDevice, .notLimited:
+            variant = .inactive
+        case .unknown:
+            variant = .attention
+        case .limiting:
+            if !snapshot.enabled {
+                variant = .disabled
+            } else if snapshot.noVolumeControl {
+                variant = .attention
+            } else if case .bound(_, cause: .probablyDenied) = snapshot.reading {
+                variant = .attention
+            } else if case .bound(_, cause: .tapError) = snapshot.reading {
+                variant = .attention
+            } else {
+                variant = .active
+            }
+        }
+
+        if snapshot.showMenuBarLevel, variant != .disabled, case .level(let level, _) = snapshot.reading {
+            self.level = level
+        } else {
+            level = nil
+        }
+    }
+}
+
+/// Holds a value for SwiftUI and publishes it only when it changes.
+@MainActor
+final class ValueStore<Value: Equatable>: ObservableObject {
+    @Published private(set) var value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+
+    func update(_ newValue: Value) {
+        if newValue != value { value = newValue }
+    }
+}

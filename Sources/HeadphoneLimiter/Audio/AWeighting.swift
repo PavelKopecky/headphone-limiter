@@ -2,6 +2,7 @@ import Foundation
 
 /// IEC 61672 A-weighting as three biquads, made digital with the bilinear transform and normalised to 0 dB at 1 kHz.
 /// Above ~10 kHz the bilinear transform reads slightly low at 44.1/48 kHz, which barely matters for loudness of music.
+/// Double precision keeps the 20 Hz double pole accurate and costs nothing extra on Apple silicon.
 struct AWeightingFilter {
     private struct Biquad {
         var b0 = 0.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0
@@ -34,26 +35,23 @@ struct AWeightingFilter {
         }
     }
 
-    private var sections: [Biquad]
+    // Stored sections rather than an array: no bounds or uniqueness checks per sample.
+    private var low: Biquad
+    private var mid: Biquad
+    private var high: Biquad
     private let gain: Double
 
     init(sampleRate: Double) {
-        let w = [20.598997, 107.65265, 737.86223, 12194.217].map { 2 * Double.pi * $0 }
+        let (f1, f2, f3, f4) = (20.598997, 107.65265, 737.86223, 12194.217)
+        let (w1, w2, w3, w4) = (2 * Double.pi * f1, 2 * Double.pi * f2, 2 * Double.pi * f3, 2 * Double.pi * f4)
         let k = 2 * sampleRate
-        sections = [
-            Biquad(n: (1, 0, 0), d: (1, 2 * w[0], w[0] * w[0]), k: k),
-            Biquad(n: (1, 0, 0), d: (1, w[1] + w[2], w[1] * w[2]), k: k),
-            Biquad(n: (0, 0, w[3] * w[3]), d: (1, 2 * w[3], w[3] * w[3]), k: k),
-        ]
-        let response = sections.reduce(1.0) { $0 * $1.magnitude(at: 1000, sampleRate: sampleRate) }
-        gain = 1 / response
+        low = Biquad(n: (1, 0, 0), d: (1, 2 * w1, w1 * w1), k: k)
+        mid = Biquad(n: (1, 0, 0), d: (1, w2 + w3, w2 * w3), k: k)
+        high = Biquad(n: (0, 0, w4 * w4), d: (1, 2 * w4, w4 * w4), k: k)
+        gain = 1 / [low, mid, high].reduce(1.0) { $0 * $1.magnitude(at: 1000, sampleRate: sampleRate) }
     }
 
     mutating func process(_ x: Double) -> Double {
-        var y = x * gain
-        for i in sections.indices {
-            y = sections[i].process(y)
-        }
-        return y
+        high.process(mid.process(low.process(x * gain)))
     }
 }
