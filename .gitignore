@@ -1,4 +1,4 @@
 .build/
-*.app
-.DS_Store
 .swiftpm/
+dist/
+.DS_Store
