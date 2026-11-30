@@ -15,7 +15,8 @@ final class Limiter: LimiterActions {
         case idle
         case starting
         case running(LoudnessTap)
-        case failed(String)
+        /// Retried when the popover opens, or when it is next wanted after a stop; `tapError` holds why.
+        case failed
     }
 
     /// 10 × 100 ms ticks: the 1 s window the level is averaged over.
@@ -29,7 +30,7 @@ final class Limiter: LimiterActions {
     /// The furthest below its target that `setGain` steps when a driver rounds the volume up (dB).
     private static let maxRoundingStep = 2.0
 
-    /// What the popover shows; published only when it changes.
+    /// What the popover shows; published only when it changes, and only while the popover is open.
     private(set) lazy var display = ValueStore(makeSnapshot())
     /// What the menu bar item shows; its level changes at most twice a second.
     private(set) lazy var menuBar = ValueStore(MenuBarState(display.value))
@@ -55,6 +56,9 @@ final class Limiter: LimiterActions {
 
     private let tapQueue = DispatchQueue(label: "local.headphonelimiter.tap")
     private var tapState = TapState.idle
+    /// Why the last tap failed to start. It stays through stops and retries (a pause, a restart) until a tap runs, so
+    /// the tap error and its worst-case ceiling hold until measuring actually works.
+    private var tapError: String?
     /// Incremented on every stop, so a start still in flight knows it is stale.
     private var generation = 0
     private var window = [Double](repeating: 0, count: windowLength)
@@ -186,6 +190,10 @@ final class Limiter: LimiterActions {
             }
         } catch {
             log.error("Open at Login: \(error.localizedDescription, privacy: .public)")
+        }
+        // Turned off in System Settings before: only the user can allow it again, there.
+        if open, SMAppService.mainApp.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
         }
         opensAtLogin = SMAppService.mainApp.status == .enabled
         publish()
@@ -412,10 +420,6 @@ final class Limiter: LimiterActions {
 
     // MARK: Measurement
 
-    private var tapError: String? {
-        if case .failed(let error) = tapState { error } else { nil }
-    }
-
     /// Runs the tap only while its measurement is used and something plays; the ceiling needs no measurement.
     private func updateMeasurement() {
         let wanted = profile != nil && isRunning && (settings.isEnabled || popoverVisible)
@@ -463,10 +467,12 @@ final class Limiter: LimiterActions {
         }
 
         if let error {
-            tapState = .failed(error)
+            tapState = .failed
+            tapError = error
             log.error("Tap failed: \(error, privacy: .public)")
         } else {
             tapState = .running(tap)
+            tapError = nil
             let timer = Timer(timeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
@@ -555,11 +561,14 @@ final class Limiter: LimiterActions {
     // MARK: Display
 
     private func publish(menuBarLevelDue: Bool = false) {
-        display.update(makeSnapshot())
+        let snapshot = makeSnapshot()
+        // The closed popover's window lives on; updating it would re-render it for nobody. Opening it publishes.
+        if popoverVisible { display.update(snapshot) }
 
-        let state = MenuBarState(display.value)
+        let state = MenuBarState(snapshot)
         let shown = menuBar.value
-        if menuBarLevelDue || state.variant != shown.variant || (state.level == nil) != (shown.level == nil) {
+        // Only a level changing to another level waits for its 2 Hz turn.
+        if menuBarLevelDue || state.variant != shown.variant || state.level.value == nil || shown.level.value == nil {
             menuBar.update(state)
         }
     }
@@ -574,12 +583,14 @@ final class Limiter: LimiterActions {
         }
 
         return DisplaySnapshot(
+            deviceUID: device?.uid,
             deviceName: device?.name,
             mode: mode,
             enabled: settings.isEnabled,
             limit: limit,
             offset: offset,
             reading: reading(),
+            measurementIssue: tapError.map { .tapError($0) } ?? (probablyDenied ? .probablyDenied : nil),
             volume: volume.map(Self.quantised),
             ceiling: ceiling.map(Self.quantised),
             ceilingEngaged: ceiling != nil && (recentPush.isSet || atCeiling),
@@ -598,13 +609,19 @@ final class Limiter: LimiterActions {
         guard let profile else { return .silent }
 
         guard measuring else {
-            guard let bound = level(ofSignal: 0, profile: profile) else { return .silent }
-            let cause: DisplaySnapshot.BoundCause = tapError.map { .tapError($0) } ?? (probablyDenied ? .probablyDenied : .waiting)
-            return .bound(Int(bound.rounded()), cause: cause)
+            guard let bound = displayed(level(ofSignal: 0, profile: profile)) else { return .silent }
+            return .bound(bound)
         }
 
-        guard let level = measuredLevel() else { return .silent }
-        return .level(Int(level.rounded()), recentReduction.isSet ? .over : LimitPolicy.zone(level: level, limit: limit))
+        guard let level = measuredLevel(), let rounded = displayed(level) else { return .silent }
+        return .level(rounded, recentReduction.isSet ? .over : LimitPolicy.zone(level: level, limit: limit))
+    }
+
+    /// A level as the display rounds it, or nil at or below the display's floor.
+    private func displayed(_ level: Double?) -> Int? {
+        guard let level else { return nil }
+        let rounded = Int(level.rounded())
+        return rounded > DisplaySnapshot.levelFloor ? rounded : nil
     }
 
     /// The ceiling as a volume slider position; nil when nothing is enforced. Converting dB to a slider position asks
@@ -642,11 +659,5 @@ private final class RecentFlag {
             isSet = false
             onExpire()
         }
-    }
-}
-
-private extension Comparable {
-    func clamped(to range: ClosedRange<Self>) -> Self {
-        min(max(self, range.lowerBound), range.upperBound)
     }
 }

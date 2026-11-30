@@ -5,7 +5,7 @@ macOS 26+ menu bar app (Apple silicon, SwiftPM, no Xcode project) that keeps hea
 ## Commands
 
 - `./build.sh` builds a release `dist/Headphone Limiter.app` (stripped, hardened runtime, symbols in `dist/Headphone Limiter.app.dSYM`) and never launches it. `--dmg` adds `dist/Headphone Limiter <version>.dmg`; `--icon` re-renders `Resources/AppIcon.icns` from `Tools/MakeIcon.swift`. `SIGN_IDENTITY=<identity>` signs with a stable identity; ad hoc otherwise. `NOTARY_PROFILE=<notarytool keychain profile>` with `--dmg` and `SIGN_IDENTITY` notarizes and staples the DMG.
-- `./snapshots.sh [dir]` renders every popover state of `docs/DESIGN.md` §5 from the fixtures in `Tools/Snapshots.swift` to PNG (default `dist/snapshots`), light and dark at 2×. Run it again with Increase Contrast on for the `-contrast` variants. It compiles only `Model/`, `Catalog/` and `UI/` with `swiftc` and touches no audio, so agents may run it. Give every new state a fixture.
+- `./snapshots.sh [dir]` renders every popover state of `docs/DESIGN.md` §5 from the fixtures in `Tools/Snapshots.swift` to PNG (default `dist/snapshots`), light and dark at 2×, plus the menu bar glyphs at 4× and 1×. Run it again with Increase Contrast on for the `-contrast` variants. It compiles only `Model/`, `Catalog/` and `UI/` with `swiftc` and touches no audio, so agents may run it. Give every new state a fixture.
 - `open "dist/Headphone Limiter.app"` runs the app; only with a person present (see Safety).
 - Version: `CFBundleShortVersionString` in `Resources/Info.plist`. The build number is the git commit count, set by `build.sh`.
 
@@ -15,7 +15,7 @@ macOS 26+ menu bar app (Apple silicon, SwiftPM, no Xcode project) that keeps hea
 - `Audio/`: everything that talks to Core Audio. `LoudnessTap` (process tap, private aggregate device, real-time IO block), `AWeighting`, `OutputDevice` (default output, volume), `CoreAudioProperty` (listeners), and `Limiter`, the engine: it enforces the ceiling from volume, mute and running listeners, ticks at 10 Hz only while the tap runs (measuring and backstop), and publishes the `DisplaySnapshot`.
 - `Model/`: plain values and pure rules. `HeadphoneProfile`/`HeadphoneSpec`, `LimitPolicy` (ceiling and backstop), `ProfileMatching` (device → profile), `Settings` (the only UserDefaults owner), `DisplaySnapshot`/`MenuBarState`, and `LimiterActions` (what views may ask of the engine).
 - `Catalog/`: preset data. `PresetCatalog` (built-in profiles) and `MacJack` (headphone-jack voltage of Apple silicon Macs).
-- `UI/`: SwiftUI views. `PopoverView` (header, profile dropdown, level, volume, limit, custom form), `MenuBarLabel` (menu bar glyph and level), `CustomProfileForm`.
+- `UI/`: SwiftUI views. `PopoverView` (layout switch and main layout), `HeaderBar` (status circle, profile dropdown, Options menu, switch), `LevelPlatter` (hero, status glyph, meter), `ControlRows` (volume gauge and Limit grid rows, calibration row, permission button), `ChoiceTiles` (unknown output), `ProfileForm` (custom profiles), `LimitInput` (scroll and arrow-key limit input), `MenuBarLabel` (menu bar glyph and level) and `Design` (tokens and the `Motion` helpers).
 
 ## Invariants
 
@@ -37,7 +37,7 @@ macOS 26+ menu bar app (Apple silicon, SwiftPM, no Xcode project) that keeps hea
 ## UI rules
 
 - `docs/DESIGN.md` §13 is a closed text inventory: render no string outside it. No captions, hints, footers, status sentences or explanatory text; convey state with colour, shape and glyph (§1).
-- Tokens (§2) go in one `enum Design`, and animations through one Reduce Motion–aware helper (§2.6). Neither exists yet: `PopoverView` predates the §2–§10 layout and still uses literal metrics and raw `.animation` calls, so introduce both when reworking it.
+- Tokens (§2) live in `enum Design` (`UI/Design.swift`); no layout literals in views. Every animation and transition goes through the Reduce Motion–aware `Motion` modifiers there (`.motion`, `.motionTransition`, `.glassTransition`, `.numericTransition`, `.symbolReplaceTransition`, `.bounce`, `.pulse`), never a raw `.animation`, `.transition` or `.glassEffectTransition`.
 - System semantic colours only; hex values appear only in the icon.
 - Liquid Glass: the popover is already glass. Only controls (buttons, tiles, menus) are glass; no `.glassEffect` cards or backgrounds. Group neighbouring glass controls in a `GlassEffectContainer`. Switch, slider and stepper stay native.
 - Check every UI change in light, dark and Increase Contrast with `./snapshots.sh`.

@@ -35,3 +35,10 @@ enum LimitPolicy {
         return .ok
     }
 }
+
+extension Comparable {
+    /// This value, or the nearer end of `range` when it lies outside.
+    func clamped(to range: ClosedRange<Self>) -> Self {
+        min(max(self, range.lowerBound), range.upperBound)
+    }
+}

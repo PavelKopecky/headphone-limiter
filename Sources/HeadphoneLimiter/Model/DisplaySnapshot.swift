@@ -20,6 +20,9 @@ struct DisplaySnapshot: Equatable {
 
     /// How many recently chosen profiles the dropdown offers besides the current one.
     static let maxRecentProfiles = 3
+    /// The quietest level shown, in dB SPL: the bottom of the meter. Readings at or below it are silent, so a quiet
+    /// fade at a low volume never shows a one-digit or negative level.
+    static let levelFloor = 40
 
     enum Zone: Equatable {
         /// At least 5 dB under the limit.
@@ -30,10 +33,8 @@ struct DisplaySnapshot: Equatable {
         case over
     }
 
-    /// Why the level is a bound rather than a measurement.
-    enum BoundCause: Equatable {
-        /// Audio capture has not been confirmed yet in this session.
-        case waiting
+    /// Why audio cannot be measured. It holds whatever the reading shows, muted and silent included.
+    enum MeasurementIssue: Equatable {
         /// The tap delivered exact digital silence for 3 s while the output played, again after a restart, and capture
         /// never worked for this code.
         case probablyDenied
@@ -46,10 +47,25 @@ struct DisplaySnapshot: Equatable {
         case muted
         /// Measured level in dB SPL.
         case level(Int, Zone)
-        /// The most a full-scale signal could reach at the current volume.
-        case bound(Int, cause: BoundCause)
+        /// The most a full-scale signal could reach at the current volume: capture is not confirmed yet in this
+        /// session, or `measurementIssue` says why it cannot be.
+        case bound(Int)
+
+        /// Over the limit, or lowered by the backstop in the last 2 s.
+        var isOver: Bool {
+            if case .level(_, .over) = self { true } else { false }
+        }
     }
 
+    /// What needs the user on a limited output, in order of precedence: nothing can be enforced, then nothing can be
+    /// measured.
+    enum Attention: Equatable {
+        case noVolumeControl
+        case measurement(MeasurementIssue)
+    }
+
+    /// The output's Core Audio UID, which identifies it; nil with no output.
+    var deviceUID: String?
     var deviceName: String?
     var mode: Mode
     var enabled: Bool
@@ -57,6 +73,7 @@ struct DisplaySnapshot: Equatable {
     var limit: Int
     var offset: Int
     var reading: Reading
+    var measurementIssue: MeasurementIssue?
     /// Device volume, 0…1; nil when the device has no volume control.
     var volume: Double?
     /// Highest volume the limiter allows, 0…1; nil when not enforcing.
@@ -75,6 +92,13 @@ struct DisplaySnapshot: Equatable {
     var opensAtLogin: Bool
     /// Output of this Mac's headphone jack, for the levels of Mac Headphone Jack profiles.
     var jack: JackVoltage
+
+    /// Nil unless limiting is on and a profile applies.
+    var attention: Attention? {
+        guard enabled, mode.profile != nil else { return nil }
+        if noVolumeControl { return .noVolumeControl }
+        return measurementIssue.map { .measurement($0) }
+    }
 }
 
 /// What the menu bar item shows. Derived from the snapshot, with the level throttled by its publisher.
@@ -88,9 +112,22 @@ struct MenuBarState: Equatable {
         case inactive
     }
 
+    /// The text beside the glyph. While an output is limited, its room is kept whether or not there is a level, so
+    /// the item does not change width when playback pauses or the output mutes.
+    enum Level: Equatable {
+        /// The glyph alone: Show Level in Menu Bar is off, or no output is being limited.
+        case none
+        /// Room for a level, with no measurement to show.
+        case blank
+        case value(Int)
+
+        var value: Int? {
+            if case .value(let level) = self { level } else { nil }
+        }
+    }
+
     var variant: Variant
-    /// The measured level, when it is shown.
-    var level: Int?
+    var level: Level
 }
 
 extension MenuBarState {
@@ -101,23 +138,17 @@ extension MenuBarState {
         case .unknown:
             variant = .attention
         case .limiting:
-            if !snapshot.enabled {
-                variant = .disabled
-            } else if snapshot.noVolumeControl {
-                variant = .attention
-            } else if case .bound(_, cause: .probablyDenied) = snapshot.reading {
-                variant = .attention
-            } else if case .bound(_, cause: .tapError) = snapshot.reading {
-                variant = .attention
-            } else {
-                variant = .active
-            }
+            variant = !snapshot.enabled ? .disabled : snapshot.attention != nil ? .attention : .active
         }
 
-        if snapshot.showMenuBarLevel, variant != .disabled, case .level(let level, _) = snapshot.reading {
-            self.level = level
+        guard snapshot.showMenuBarLevel, snapshot.enabled, snapshot.mode.profile != nil else {
+            level = .none
+            return
+        }
+        if case .level(let level, _) = snapshot.reading {
+            self.level = .value(level)
         } else {
-            level = nil
+            level = .blank
         }
     }
 }

@@ -29,16 +29,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The popover, fed by the engine's published snapshot.
+/// The popover, fed by the engine's published snapshot. Its local state resets whenever it closes.
 private struct LivePopover: View {
     @ObservedObject var display: ValueStore<DisplaySnapshot>
     let actions: LimiterActions
+    @StateObject private var ui = PopoverUIState()
 
     var body: some View {
-        PopoverView(snapshot: display.value, actions: actions)
+        PopoverView(snapshot: display.value, actions: actions, ui: ui)
             .background(
                 PanelKeyObserver { isKey in
-                    if isKey { actions.popoverDidAppear() } else { actions.popoverDidDisappear() }
+                    if isKey {
+                        actions.popoverDidAppear()
+                    } else {
+                        actions.popoverDidDisappear()
+                        ui.reset()
+                    }
                 })
     }
 }
