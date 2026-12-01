@@ -285,6 +285,12 @@ private let fixtures: [Fixture] = [
         $0.offset = -3
         $0.recentProfiles = [preset("dt770")]
     },
+    // Generic Headphones chosen: the cap is a guess, so the menu bar shows the attention badge.
+    Fixture("edge-generic") {
+        $0.deviceName = "USB Headset"
+        $0.mode = .limiting(.generic)
+        $0.reading = .level(68, .ok)
+    },
     Fixture("long-names") {
         $0.deviceName = "Scarlett 2i2 USB Headphone Output With A Long Name"
         let profile = custom("Beyerdynamic DT 1990 PRO with Analytical Pads", HeadphoneSpec(connection: .macJack, sensitivity: 94, impedance: 250))

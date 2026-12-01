@@ -5,7 +5,8 @@ import os
 
 private let log = Logger(subsystem: "local.headphonelimiter", category: "limiter")
 
-/// Keeps the current output under its profile's limit with a volume ceiling, like the iPhone: the highest volume at
+/// Keeps the current output under its profile's limit (Generic Headphones' on an unknown output, until the user says
+/// what it is) with a volume ceiling, like the iPhone: the highest volume at
 /// which a full-scale signal reaches the limit. It enforces the ceiling whenever the volume or the limit changes, and
 /// only ever lowers the volume. Audio is measured only while the popover is open, to show the live level, so the
 /// system's recording indicator shows only then. It does nothing until `start()`.
@@ -206,7 +207,7 @@ final class Limiter: LimiterActions {
             log.notice("""
                 Output \(device.name, privacy: .private) uid=\(device.uid, privacy: .private(mask: .hash)) \
                 kind=\(String(describing: device.kind), privacy: .public) product=\(device.productID ?? 0) \
-                settable=\(self.canSetVolume) profile=\(self.profile?.id ?? "none", privacy: .public)
+                settable=\(self.canSetVolume) profile=\(self.mode.cappingProfile?.id ?? "none", privacy: .public)
                 """)
         } else {
             log.notice("No output device")
@@ -278,9 +279,10 @@ final class Limiter: LimiterActions {
             }
         } ?? .noDevice
 
+        let capping = mode.cappingProfile
+        limit = capping.map { settings.limit(for: $0.id) } ?? LimitPolicy.defaultLimit
+        offset = capping.map { settings.offset(for: $0.id) } ?? 0
         let profile = profile
-        limit = profile.map { settings.limit(for: $0.id) } ?? LimitPolicy.defaultLimit
-        offset = profile.map { settings.offset(for: $0.id) } ?? 0
         recentProfiles = Array(
             settings.recentProfileIDs.lazy.filter { $0 != profile?.id }.compactMap(self.profile(id:))
                 .prefix(DisplaySnapshot.maxRecentProfiles))
@@ -312,7 +314,7 @@ final class Limiter: LimiterActions {
     // MARK: Enforcement
 
     private var calibratedFullScale: Double? {
-        profile?.calibratedFullScale(offset: offset, jack: jack)
+        mode.cappingProfile?.calibratedFullScale(offset: offset, jack: jack)
     }
 
     private var maxGain: Double? {

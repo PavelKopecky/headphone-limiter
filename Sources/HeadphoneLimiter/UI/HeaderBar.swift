@@ -41,8 +41,9 @@ struct HeaderBar: View, Equatable {
         }
     }
 
-    /// Limiting is on and a profile applies. Without a profile the switch shows off, whatever the setting.
-    private var limiting: Bool { enabled && mode.profile != nil }
+    /// Limiting is on and a ceiling applies (an unknown output is capped with Generic Headphones). Without one the switch
+    /// shows off, whatever the setting.
+    private var limiting: Bool { enabled && mode.cappingProfile != nil }
 
     var body: some View {
         HStack(spacing: Design.headerSpacing) {
@@ -70,7 +71,7 @@ struct HeaderBar: View, Equatable {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
-                .disabled(mode.profile == nil)
+                .disabled(mode.cappingProfile == nil)
                 .tooltip("Limit Loudness")
         }
         .frame(height: Design.headerHeight)

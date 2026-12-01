@@ -39,11 +39,14 @@ enum MenuBarGlyph {
     private nonisolated static let size = NSSize(width: 18, height: 16)
     private nonisolated static let barWidth: CGFloat = 2
     private nonisolated static let barBottom: CGFloat = 15
-    private nonisolated static let dotCentre = NSPoint(x: 16, y: 2)
-    private nonisolated static let dotRadius: CGFloat = 2
+    /// The attention badge: a warning triangle over the top-trailing corner, with an exclamation mark cut out of it.
+    private nonisolated static let badge = (apex: NSPoint(x: 14.25, y: 0), baseLeading: NSPoint(x: 10.5, y: 6.5),
+                                            baseTrailing: NSPoint(x: 18, y: 6.5))
+    private nonisolated static let badgeCornerRadius: CGFloat = 0.75
+    private nonisolated static let exclamation = (top: 2.25 as CGFloat, bottom: 4.25 as CGFloat, dot: 5.5 as CGFloat, width: 1 as CGFloat)
     private nonisolated static let slash = (from: NSPoint(x: 2, y: 1), to: NSPoint(x: 16, y: 15))
     private nonisolated static let slashWidth: CGFloat = 1.5
-    /// Clear space around the attention dot and the slash, so they read apart from the glyph.
+    /// Clear space around the attention badge and the slash, so they read apart from the glyph.
     private nonisolated static let knockout: CGFloat = 1.5
     private nonisolated static let slashGap: CGFloat = 1.25
     private nonisolated static let inactiveAlpha: CGFloat = 0.4
@@ -78,10 +81,21 @@ enum MenuBarGlyph {
 
         switch state {
         case .attention:
+            context.setLineJoin(.round)
             context.setBlendMode(.clear)
-            context.fillEllipse(in: circle(dotCentre, radius: dotRadius + knockout))
+            context.addPath(badgePath())
+            context.setLineWidth(2 * (knockout + badgeCornerRadius))
+            context.drawPath(using: .fillStroke)
             context.setBlendMode(.normal)
-            context.fillEllipse(in: circle(dotCentre, radius: dotRadius))
+            context.addPath(badgePath())
+            context.setLineWidth(2 * badgeCornerRadius)
+            context.drawPath(using: .fillStroke)
+
+            context.setBlendMode(.clear)
+            let x = badge.apex.x - exclamation.width / 2
+            context.fill(NSRect(x: x, y: exclamation.top, width: exclamation.width, height: exclamation.bottom - exclamation.top))
+            context.fill(NSRect(x: x, y: exclamation.dot - exclamation.width / 2, width: exclamation.width, height: exclamation.width))
+            context.setBlendMode(.normal)
         case .disabled:
             context.setLineCap(.round)
             context.setBlendMode(.clear)
@@ -100,8 +114,16 @@ enum MenuBarGlyph {
         context.fillPath()
     }
 
-    private nonisolated static func circle(_ centre: NSPoint, radius: CGFloat) -> NSRect {
-        NSRect(x: centre.x - radius, y: centre.y - radius, width: 2 * radius, height: 2 * radius)
+    /// The badge triangle, inset by its corner radius: filled and stroked at twice that radius, its corners round.
+    private nonisolated static func badgePath() -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [
+            CGPoint(x: badge.apex.x, y: badge.apex.y + 2 * badgeCornerRadius),
+            CGPoint(x: badge.baseLeading.x + 1.5 * badgeCornerRadius, y: badge.baseLeading.y - badgeCornerRadius),
+            CGPoint(x: badge.baseTrailing.x - 1.5 * badgeCornerRadius, y: badge.baseTrailing.y - badgeCornerRadius),
+        ])
+        path.closeSubpath()
+        return path
     }
 
     private nonisolated static func strokeSlash(_ context: CGContext, width: CGFloat) {

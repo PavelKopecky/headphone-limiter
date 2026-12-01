@@ -25,7 +25,7 @@ macOS 26+ menu bar app (Apple silicon, SwiftPM, no Xcode project) that keeps hea
 - The ceiling always assumes a full-scale signal: max gain = limit − (full-scale level + calibration offset). The measurement only feeds the display and never moves the volume.
 - The app never raises the volume. It only lowers it to the ceiling.
 - No API reports System Audio Recording consent. Capture is confirmed by the first non-zero tap sample, once per session, and nothing about it is persisted; until then the hero shows the bound (`≤`, a full-scale signal at the current volume). Before confirmation, a tap that delivers exact zeros for 3 s is recreated once per opening. A denial is not detected and a tap error is only logged (`docs/DESIGN.md` §5 rules, §14).
-- The built-in headphone jack is never auto-matched to a profile; without a stored choice it is an unknown output.
+- The built-in headphone jack is never auto-matched to a profile; without a stored choice it is an unknown output. An unknown output is capped with Generic Headphones (`Mode.cappingProfile`) until the user chooses.
 - No private API (the TCC SPI was removed) and no external dependencies.
 - The tap's IO block runs on the real-time thread: no allocation, blocking locks (a try-lock only), logging or main-actor work there.
 - Views take value types only (`DisplaySnapshot` and friends), never `Limiter` or `LoudnessTap`, so snapshots render without audio. `Model/`, `Catalog/` and `UI/` must not depend on `Audio/` or `App/`; `snapshots.sh` fails to compile if they do.

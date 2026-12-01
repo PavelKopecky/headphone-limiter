@@ -199,7 +199,7 @@ It resets when the popover closes. The form also closes when the output changes 
   - on hover, a `.fill.quaternary` capsule behind the label, only while it is enabled;
   - the label is disabled while the form is open, and hidden in the unknown-output and no-output states.
 - `OptionsMenu` (`ellipsis`).
-- The switch, trailing-most: `Toggle(isOn:)`, `.toggleStyle(.switch)`, `.controlSize(.small)`, `.labelsHidden()`. It is disabled (not hidden) when no profile applies, and then shows off whatever `enabled` holds, because nothing is limited; the stored setting is untouched.
+- The switch, trailing-most: `Toggle(isOn:)`, `.toggleStyle(.switch)`, `.controlSize(.small)`, `.labelsHidden()`. It is disabled (not hidden) when no ceiling applies (not limited, no output), and then shows off whatever `enabled` holds, because nothing is limited; the stored setting is untouched.
 
 ### 4.2 Level platter
 
@@ -262,9 +262,9 @@ The UI reads one derived mode, computed in the model and published only when it 
 | 4 | Silent | measuring with no signal, or volume 0, or a level at or below 40 dB; not muted | same | rest bar + `dB` tertiary | all unlit | — | normal | shown | same |
 | 5 | Muted | device muted | same | `speaker.slash.fill` 28 pt `.secondary` in the number slot; `dB` hidden | all unlit | — | fill opacity 0.3 | shown | same |
 | 6 | Bound | capture not confirmed this session, or this opening's tap not running yet (starting or failed) | same | `≤ 77 dB`, `≤` `.secondary`, number primary | as 1 and 2 | — | normal | shown | same |
-| 7 | No volume control | profile applies, device has no settable volume | same | the fixed level (measured or bound) | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention dot |
+| 7 | No volume control | profile applies, device has no settable volume | same | the fixed level (measured or bound) | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention badge |
 | 8 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
-| 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | `.fill.tertiary` + `headphones` / hidden / off, disabled | replaced by choice tiles (§6) | — | — | — | — | glyph + attention dot |
+| 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | as 1 or 8 by the switch, with `headphones` / hidden / live (it turns the Generic cap on and off) | replaced by choice tiles (§6); the Generic Headphones ceiling applies meanwhile | — | — | — | — | glyph + attention badge |
 | 10 | Not limited | stored "none", or auto-classified speakers / HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
 | 11 | No output device | device == nil | `.fill.tertiary` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
 | 12 | Custom profile form | New / Edit / Duplicate | header stays; pop-up disabled | replaced by the form (§7) | — | — | — | — | unchanged |
@@ -274,6 +274,7 @@ Rules:
 - Audio is measured only while the popover is open and a profile applies, so the system's recording indicator shows only then (§14). Each opening shows the bound (6) until its tap runs; after the first non-zero sample of the session, the hero shows the measurement (1, 2, 4).
 - The bound is the loudest the output can reach at the current volume: a full-scale signal. A tap error is only logged; the bound stays.
 - The ceiling always assumes a full-scale signal. The measurement never moves the volume.
+- An unknown output (9) is capped with Generic Headphones, at Generic's own limit and offset, until the user chooses. The menu bar shows the attention badge while Generic applies, whether as this fallback or chosen.
 - The status glyph shows only in state 7 while limiting is on: the app cannot lower the volume, so the reading may be over the limit.
 - States 1–8 and 13 share one layout. Only the calibration row and the gauge in state 7 add or remove height.
 - Mute does not skip the ceiling check. The UI is unaffected.
@@ -431,8 +432,8 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 | Variant | States | Drawing |
 |---|---|---|
 | Active | 1–6, 12, 13 | glyph |
-| Attention | 7, 9 | glyph + 4 pt dot centred at (16, 2), knocked out with a 1.5 pt clear ring |
-| Disabled | 8 | glyph + diagonal slash from (2, 1) to (16, 15), 1.5 pt, with a 1.25 pt clear gap on each side |
+| Attention | 7, 9, and Generic Headphones chosen | glyph + warning badge: a triangle with apex (14.25, 0) and base (10.5–18, 6.5), corners rounded 0.75, an exclamation mark cut out of it (1 pt wide, y 2.25–4.25, dot at 5.5), knocked out with a 1.5 pt clear ring |
+| Disabled | 8, and 9 with limiting off | glyph + diagonal slash from (2, 1) to (16, 15), 1.5 pt, with a 1.25 pt clear gap on each side |
 | Inactive | 10, 11 | glyph at 40 % alpha |
 
 **Performance.** The label observes a derived `MenuBarState` (the variant), published only when it changes. It never observes the popover's snapshot.
@@ -496,11 +497,10 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 14. ←/→ adjusts the limit while the popover is key and no text field has focus.
 
 ### Later (out of scope now; product decisions need the owner)
-15. Apply Generic Headphones to unknown headphone-like outputs until a choice is made (product decision).
-16. Timed pause (15 min / 1 h / until output changes).
-17. Quick-value menu on the limit value (75–100 in 5 dB steps).
-18. Option-click diagnostics block.
-19. Global hotkey; App Intents; weekly exposure; export and import of custom profiles; a searchable catalogue if the submenus grow too long.
+15. Timed pause (15 min / 1 h / until output changes).
+16. Quick-value menu on the limit value (75–100 in 5 dB steps).
+17. Option-click diagnostics block.
+18. Global hotkey; App Intents; weekly exposure; export and import of custom profiles; a searchable catalogue if the submenus grow too long.
 
 These are rejected:
 - an interactive volume slider, because it is a product change that would let the app raise volume;
@@ -606,4 +606,4 @@ These strings must not reappear:
 - **Measurement.** The tap runs only while the popover is open and a profile applies: it starts when the popover opens and stops when it closes, so the system's recording indicator shows only then. The System Audio Recording prompt appears on the first opening. The level is A-weighted and averaged over 1 s. No API reports consent: capture is confirmed by the first non-zero sample, once per session, and is not reset by closing the popover or a device change; nothing about it is persisted. Before confirmation, a tap that delivers exact zeros for 3 s is recreated once per opening, because a tap created while the prompt was open stays silent after Allow. A denial is not detected, and a tap error is only logged: the hero keeps the bound.
 - **Ceiling.** It always assumes a full-scale signal: maximum gain = limit − (full-scale level + calibration offset). The measurement only feeds the display; it never moves the volume.
 - **Persisted keys.** `enabled`, `limit.<id>`, `offset.<id>`, `assignments` and `customProfiles` are unchanged. `recentProfiles` is additive. The retired `showMenuBarLevel` and `captureConfirmedRequirement` are no longer read or written; do not reuse them.
-- **Headphone jack.** The built-in jack is never auto-matched: anything from a full-size headphone to a sensitive IEM can be plugged in, 10–25 dB apart at the same volume. Without a stored choice it is an unknown output (state 9) with no suggestion.
+- **Headphone jack.** The built-in jack is never auto-matched: anything from a full-size headphone to a sensitive IEM can be plugged in, 10–25 dB apart at the same volume. Without a stored choice it is an unknown output (state 9) with no suggestion, capped with Generic Headphones until the user chooses.

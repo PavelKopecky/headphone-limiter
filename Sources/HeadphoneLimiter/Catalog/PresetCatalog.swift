@@ -190,6 +190,12 @@ extension HeadphoneProfile {
                 spec: HeadphoneSpec(connection: .wireless)),
     ]
 
+    /// Caps an unknown headphone output until the user says what it is.
+    static let generic: HeadphoneProfile = {
+        guard let generic = catalog.first(where: { $0.id == "generic" }) else { preconditionFailure("No generic preset") }
+        return generic
+    }()
+
     /// Apple Bluetooth product IDs of speakers, which are not limited automatically.
     static let speakerProductIDs = [0x201A] // com.apple.beats-pill
 }

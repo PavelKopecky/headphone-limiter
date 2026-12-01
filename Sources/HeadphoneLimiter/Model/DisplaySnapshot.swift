@@ -12,9 +12,19 @@ struct DisplaySnapshot: Equatable {
         case notLimited
         case limiting(HeadphoneProfile)
 
-        /// The profile being applied, if any.
+        /// The profile chosen or matched for the output, if any.
         var profile: HeadphoneProfile? {
             if case .limiting(let profile) = self { profile } else { nil }
+        }
+
+        /// The profile whose ceiling applies: the output's own, or Generic Headphones on an unknown output until the
+        /// user says what it is.
+        var cappingProfile: HeadphoneProfile? {
+            switch self {
+            case .limiting(let profile): profile
+            case .unknown: .generic
+            case .noDevice, .notLimited: nil
+            }
         }
     }
 
@@ -80,7 +90,8 @@ struct DisplaySnapshot: Equatable {
 /// What the menu bar item shows, derived from the snapshot.
 enum MenuBarState: Equatable {
     case active
-    /// Something needs the user: no volume control, or an unknown output.
+    /// Something needs the user: no volume control, or the cap is a guess (Generic Headphones, chosen or applied to an
+    /// unknown output).
     case attention
     case disabled
     /// No output, or an output that is not limited.
@@ -91,9 +102,10 @@ enum MenuBarState: Equatable {
         case .noDevice, .notLimited:
             self = .inactive
         case .unknown:
-            self = .attention
-        case .limiting:
-            self = !snapshot.enabled ? .disabled : snapshot.needsAttention ? .attention : .active
+            self = snapshot.enabled ? .attention : .disabled
+        case .limiting(let profile):
+            self = !snapshot.enabled ? .disabled
+                : snapshot.needsAttention || profile.id == HeadphoneProfile.generic.id ? .attention : .active
         }
     }
 }
