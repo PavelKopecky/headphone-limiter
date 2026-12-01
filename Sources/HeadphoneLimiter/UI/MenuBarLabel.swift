@@ -1,22 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// The menu bar item: the capped-meter glyph for the state, plus the measured level when it is shown (§10). Both are
-/// one image, because a menu bar extra's label cannot reserve the level's room with a layout.
+/// The menu bar item: the capped-meter glyph for the state (§10).
 struct MenuBarLabel: View {
     let state: MenuBarState
 
     var body: some View {
         Image(nsImage: MenuBarGlyph.image(state))
             .accessibilityLabel("Headphone Limiter")
-            .accessibilityValue(state.level.map { "\($0) dB" } ?? "")
     }
 }
 
-/// The template image of the menu bar item: the app icon's motif, five meter bars under a ceiling line, and the level
-/// text in the menu bar font. Drawn in code so it is sharp at every scale. Coordinates are in points, y down; the glyph
-/// fills an 18 × 16 canvas, and a level widens it by the text's width; its digits are of one width, so only a third
-/// digit changes it. AppKit may run an image's drawing handler on any thread, so the drawing is nonisolated.
+/// The template image of the menu bar item: the app icon's motif, five meter bars under a ceiling line. Drawn in code
+/// so it is sharp at every scale. Coordinates are in points, y down, on an 18 × 16 canvas. AppKit may run an image's
+/// drawing handler on any thread, so the drawing is nonisolated.
 @MainActor
 enum MenuBarGlyph {
     /// The ceiling line and the bars, which differ by display scale.
@@ -50,30 +47,23 @@ enum MenuBarGlyph {
     private nonisolated static let knockout: CGFloat = 1.5
     private nonisolated static let slashGap: CGFloat = 1.25
     private nonisolated static let inactiveAlpha: CGFloat = 0.4
-    /// Between the glyph's canvas and the level's room.
-    private nonisolated static let levelSpacing: CGFloat = 4
-    /// The level's cap height is centred on the glyph's ink, from the ceiling's top to the bars' bottom.
-    private nonisolated static let levelCentre: CGFloat = 9
     static func image(_ state: MenuBarState) -> NSImage {
-        let text = state.level.map { "\($0) dB" }
-        let width = text.map { size.width + levelSpacing + ceil(CTLineGetTypographicBounds(levelLine($0), nil, nil, nil)) }
-            ?? size.width
-        let image = NSImage(size: NSSize(width: width, height: size.height), flipped: true) { [variant = state.variant] bounds in
+        let image = NSImage(size: size, flipped: true) { bounds in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            draw(variant, text: text, in: bounds, context: context)
+            draw(state, in: bounds, context: context)
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = text.map { "Headphone Limiter, \($0)" } ?? "Headphone Limiter"
+        image.accessibilityDescription = "Headphone Limiter"
         return image
     }
 
-    private nonisolated static func draw(_ variant: MenuBarState.Variant, text: String?, in bounds: NSRect, context: CGContext) {
+    private nonisolated static func draw(_ state: MenuBarState, in bounds: NSRect, context: CGContext) {
         let scale = abs(context.userSpaceToDeviceSpaceTransform.a)
         let geometry = scale < 2 ? standard : retina
         context.setFillColor(NSColor.black.cgColor)
         context.setStrokeColor(NSColor.black.cgColor)
-        if variant == .inactive { context.setAlpha(inactiveAlpha) }
+        if state == .inactive { context.setAlpha(inactiveAlpha) }
         context.beginTransparencyLayer(auxiliaryInfo: nil)
 
         fillRoundedRect(context, geometry.ceiling, radius: min(geometry.cornerRadius, geometry.ceiling.height / 2))
@@ -86,7 +76,7 @@ enum MenuBarGlyph {
             }
         }
 
-        switch variant {
+        switch state {
         case .attention:
             context.setBlendMode(.clear)
             context.fillEllipse(in: circle(dotCentre, radius: dotRadius + knockout))
@@ -102,33 +92,7 @@ enum MenuBarGlyph {
             break
         }
 
-        if let text {
-            let line = levelLine(text)
-            let font = levelFont()
-            let snap = { (value: CGFloat) in (value * scale).rounded() / scale }
-            // Text draws y up; the canvas is y down.
-            context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-            context.textPosition = CGPoint(
-                x: snap(bounds.maxX - CTLineGetTypographicBounds(line, nil, nil, nil)),
-                y: snap(levelCentre + font.capHeight / 2))
-            CTLineDraw(line, context)
-        }
-
         context.endTransparencyLayer()
-    }
-
-    /// The menu bar font, with digits of one width.
-    private nonisolated static func levelFont() -> NSFont {
-        NSFont.monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
-    }
-
-    /// The level set in `levelFont()`, in the context's fill colour, so the template mask takes it.
-    private nonisolated static func levelLine(_ text: String) -> CTLine {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: levelFont(),
-            NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
-        ]
-        return CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
     }
 
     private nonisolated static func fillRoundedRect(_ context: CGContext, _ rect: NSRect, radius: CGFloat) {

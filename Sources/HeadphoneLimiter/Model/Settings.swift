@@ -5,7 +5,7 @@ private let log = Logger(subsystem: "local.headphonelimiter", category: "setting
 
 /// Owns every persisted setting. The keys and value formats predate this type and must stay compatible:
 /// `enabled`, `limit.<profile id>`, `offset.<profile id>`, `assignments` (device UID → profile id or "none") and
-/// `customProfiles` (JSON). `showMenuBarLevel`, `recentProfiles` and `captureConfirmedRequirement` were added later.
+/// `customProfiles` (JSON). `recentProfiles` was added later.
 @MainActor
 final class Settings {
     /// What the user chose for an output device.
@@ -16,11 +16,9 @@ final class Settings {
 
     private enum Key {
         static let enabled = "enabled"
-        static let showMenuBarLevel = "showMenuBarLevel"
         static let assignments = "assignments"
         static let customProfiles = "customProfiles"
         static let recentProfiles = "recentProfiles"
-        static let captureConfirmedRequirement = "captureConfirmedRequirement"
         static func limit(_ id: String) -> String { "limit.\(id)" }
         static func offset(_ id: String) -> String { "offset.\(id)" }
     }
@@ -39,24 +37,16 @@ final class Settings {
     private let defaults: UserDefaults
 
     var isEnabled: Bool { didSet { defaults.set(isEnabled, forKey: Key.enabled) } }
-    var showMenuBarLevel: Bool { didSet { defaults.set(showMenuBarLevel, forKey: Key.showMenuBarLevel) } }
     /// Profile ids the user chose most recently, newest first.
     private(set) var recentProfileIDs: [String] { didSet { defaults.set(recentProfileIDs, forKey: Key.recentProfiles) } }
-    /// Designated requirement of the code that last captured audio, so a later session of code that satisfies the
-    /// same requirement knows it is allowed.
-    var captureConfirmedRequirement: String? {
-        get { defaults.string(forKey: Key.captureConfirmedRequirement) }
-        set { defaults.set(newValue, forKey: Key.captureConfirmedRequirement) }
-    }
     private(set) var customProfiles: [HeadphoneProfile]
     /// Stored custom profiles this version cannot read, written back unchanged so that no data is lost.
     private var unreadableProfiles: [Any]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.enabled: true, Key.showMenuBarLevel: true])
+        defaults.register(defaults: [Key.enabled: true])
         isEnabled = defaults.bool(forKey: Key.enabled)
-        showMenuBarLevel = defaults.bool(forKey: Key.showMenuBarLevel)
         recentProfileIDs = defaults.stringArray(forKey: Key.recentProfiles) ?? []
         (customProfiles, unreadableProfiles) = Self.loadCustomProfiles(from: defaults)
     }

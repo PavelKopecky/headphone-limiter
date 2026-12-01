@@ -1,4 +1,3 @@
-import Security
 import SwiftUI
 
 @main
@@ -18,7 +17,7 @@ struct HeadphoneLimiterApp: App {
 /// Owns the engine: started once the app has launched, torn down before it quits.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let limiter = Limiter(jack: MacJack.voltage(forModel: hardwareModel()), codeRequirement: designatedRequirement())
+    let limiter = Limiter(jack: MacJack.voltage(forModel: hardwareModel()))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         limiter.start()
@@ -91,7 +90,7 @@ private struct PanelKeyObserver: NSViewRepresentable {
     }
 }
 
-/// The menu bar item; it observes only the throttled menu bar state, never the 10 Hz snapshot.
+/// The menu bar item; it observes only its own state, never the popover's snapshot.
 private struct LiveMenuBarLabel: View {
     @ObservedObject var state: ValueStore<MenuBarState>
 
@@ -108,19 +107,4 @@ private func hardwareModel() -> String {
     var bytes = [UInt8](repeating: 0, count: size)
     guard sysctlbyname("hw.model", &bytes, &size, nil, 0) == 0 else { return "" }
     return String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
-}
-
-/// The running code's designated requirement, as text; nil if it cannot be read. System Audio Recording consent is
-/// stored against it: a stable signing identity keeps it across builds, and an ad hoc build's is its own cdhash.
-private func designatedRequirement() -> String? {
-    var code: SecCode?
-    var staticCode: SecStaticCode?
-    var requirement: SecRequirement?
-    var text: CFString?
-    guard SecCodeCopySelf([], &code) == errSecSuccess, let code,
-          SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
-          SecCodeCopyDesignatedRequirement(staticCode, [], &requirement) == errSecSuccess, let requirement,
-          SecRequirementCopyString(requirement, [], &text) == errSecSuccess, let text
-    else { return nil }
-    return text as String
 }

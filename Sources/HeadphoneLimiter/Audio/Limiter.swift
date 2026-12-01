@@ -5,39 +5,36 @@ import os
 
 private let log = Logger(subsystem: "local.headphonelimiter", category: "limiter")
 
-/// Estimates the level at the ear for the profile of the current output and keeps it under that profile's limit:
-/// a volume ceiling, enforced whenever the volume or the limit changes, plus a live backstop on the measured level.
-/// It only ever lowers the volume. It does nothing until `start()`.
+/// Keeps the current output under its profile's limit with a volume ceiling, like the iPhone: the highest volume at
+/// which a full-scale signal reaches the limit. It enforces the ceiling whenever the volume or the limit changes, and
+/// only ever lowers the volume. Audio is measured only while the popover is open, to show the live level, so the
+/// system's recording indicator shows only then. It does nothing until `start()`.
 @MainActor
 final class Limiter: LimiterActions {
     private enum TapState {
-        /// Not wanted: no profile applies, nothing plays, or limiting is off while the popover is closed.
         case idle
         case starting
         case running(LoudnessTap)
-        /// Retried when the popover opens, or when it is next wanted after a stop; `tapError` holds why.
+        /// Retried on the next open; the popover shows the bound meanwhile.
         case failed
     }
 
+    /// The furthest below its target that `setGain` steps when a driver rounds the volume up (dB).
+    private static let maxRoundingStep = 2.0
     /// 10 × 100 ms ticks: the 1 s window the level is averaged over.
     private static let windowLength = 10
     private static let tickInterval = 0.1
-    /// Output running this long (3 s) while the tap delivers exact zeros: the tap is restarted the first time, and
-    /// capture is probably not allowed the second (`silenceOutlastedThreshold`).
-    private static let silentTicksBeforeDenied = 30
-    /// The menu bar level changes at most every 5 ticks (2 Hz).
-    private static let menuBarLevelTicks = 5
-    /// The furthest below its target that `setGain` steps when a driver rounds the volume up (dB).
-    private static let maxRoundingStep = 2.0
+    /// Exact zeros this long (3 s) before capture is confirmed: the tap is recreated once per opening, because a tap
+    /// created while the System Audio Recording prompt was open stays silent after Allow.
+    private static let silentTicksBeforeRestart = 30
 
     /// What the popover shows; published only when it changes, and only while the popover is open.
     private(set) lazy var display = ValueStore(makeSnapshot())
-    /// What the menu bar item shows; its level changes at most twice a second.
+    /// What the menu bar item shows.
     private(set) lazy var menuBar = ValueStore(MenuBarState(display.value))
 
     private let settings = Settings()
     private let jack: JackVoltage
-    private let codeRequirement: String?
 
     private var device: OutputDevice?
     private var mode = DisplaySnapshot.Mode.noDevice
@@ -49,16 +46,12 @@ final class Limiter: LimiterActions {
     private var gain: Double?
     private var volume: Double?
     private var isMuted = false
-    private var isRunning = false
     private var ceilingScalarCache: (gain: Double, scalar: Double)?
     private var systemListeners: [PropertyListener] = []
     private var deviceListeners: [PropertyListener] = []
 
     private let tapQueue = DispatchQueue(label: "local.headphonelimiter.tap")
     private var tapState = TapState.idle
-    /// Why the last tap failed to start. It stays through stops and retries (a pause, a restart) until a tap runs, so
-    /// the tap error and its worst-case ceiling hold until measuring actually works.
-    private var tapError: String?
     /// Incremented on every stop, so a start still in flight knows it is stale.
     private var generation = 0
     private var window = [Double](repeating: 0, count: windowLength)
@@ -66,30 +59,18 @@ final class Limiter: LimiterActions {
     private var timer: Timer?
     /// Set by the first non-zero sample. Capture permission belongs to the process, so this is never reset.
     private var captureConfirmed = false
-    /// Capture worked for code with this designated requirement in an earlier session. Consent belongs to it, so a
-    /// silent tap then means silence (an app holding the output open), not a denial.
-    private var capturedBefore = false
     private var silentTicks = 0
     private var restartedForSilence = false
-    /// Stays set until capture is confirmed.
-    private var probablyDenied = false
 
-    private var reductionCount = 0
     private var ceilingPushCount = 0
-    private let recentReduction = RecentFlag()
     private let recentPush = RecentFlag()
 
     private var popoverVisible = false
     private var opensAtLogin = false
 
-    /// - Parameters:
-    ///   - jack: the output of this Mac's headphone jack.
-    ///   - codeRequirement: the running code's designated requirement, which System Audio Recording consent
-    ///     belongs to.
-    init(jack: JackVoltage, codeRequirement: String?) {
+    /// - Parameter jack: the output of this Mac's headphone jack.
+    init(jack: JackVoltage) {
         self.jack = jack
-        self.codeRequirement = codeRequirement
-        capturedBefore = codeRequirement != nil && settings.captureConfirmedRequirement == codeRequirement
     }
 
     func start() {
@@ -97,7 +78,7 @@ final class Limiter: LimiterActions {
             PropertyListener(object: .system, address: propertyAddress(kAudioHardwarePropertyDefaultOutputDevice)) { [weak self] in
                 self?.outputDeviceChanged()
             },
-            // coreaudiod restarted: the tap and every device ID are gone.
+            // coreaudiod restarted: every device ID is gone.
             PropertyListener(object: .system, address: propertyAddress(kAudioHardwarePropertyServiceRestarted)) { [weak self] in
                 self?.outputDeviceChanged()
             },
@@ -122,7 +103,6 @@ final class Limiter: LimiterActions {
 
     func setEnabled(_ enabled: Bool) {
         settings.isEnabled = enabled
-        updateMeasurement()
         update()
     }
 
@@ -176,11 +156,6 @@ final class Limiter: LimiterActions {
         profileChanged()
     }
 
-    func setShowMenuBarLevel(_ show: Bool) {
-        settings.showMenuBarLevel = show
-        publish()
-    }
-
     func setOpensAtLogin(_ open: Bool) {
         do {
             if open {
@@ -201,22 +176,16 @@ final class Limiter: LimiterActions {
 
     func popoverDidAppear() {
         popoverVisible = true
+        restartedForSilence = false
         // Also picked up here: Open at Login changed in System Settings.
         opensAtLogin = SMAppService.mainApp.status == .enabled
-
-        // A tap created before capture was allowed stays silent, and the user may have just allowed it. A tap that
-        // failed gets another try.
-        switch tapState {
-        case .running where !captureConfirmed, .failed: restartMeasurement()
-        default: updateMeasurement()
-        }
+        restartMeasurement()
         publish()
     }
 
     func popoverDidDisappear() {
         popoverVisible = false
-        updateMeasurement()
-        publish()
+        stopTap()
     }
 
     // MARK: Output
@@ -231,7 +200,6 @@ final class Limiter: LimiterActions {
         ceilingScalarCache = nil
         readVolume()
         isMuted = device?.isMuted() ?? false
-        isRunning = device?.isRunningSomewhere() ?? false
         resolveMode()
 
         if let device {
@@ -272,7 +240,6 @@ final class Limiter: LimiterActions {
             // Switching between built-in speakers and the headphone jack changes what the output is.
             listeners.append(listen(kAudioDevicePropertyDataSource, scope: output) { $0.outputDeviceChanged() })
         }
-        listeners.append(listen(kAudioDevicePropertyDeviceIsRunningSomewhere) { $0.runningChanged() })
         return listeners
     }
 
@@ -286,12 +253,6 @@ final class Limiter: LimiterActions {
         publish()
     }
 
-    private func runningChanged() {
-        isRunning = device?.isRunningSomewhere() ?? false
-        updateMeasurement()
-        publish()
-    }
-
     private func readVolume() {
         gain = device?.gainDecibels()
         volume = device?.volumeScalar()
@@ -300,7 +261,7 @@ final class Limiter: LimiterActions {
     /// Resolves the current output's mode, then everything that depends on its profile.
     private func profileChanged() {
         resolveMode()
-        updateMeasurement()
+        restartMeasurement()
         update()
     }
 
@@ -350,25 +311,16 @@ final class Limiter: LimiterActions {
 
     // MARK: Enforcement
 
-    private var measuring: Bool { captureConfirmed && tapError == nil }
-
-    /// The ceiling assumes a full-scale signal only once the measurement is known to be missing: the tap failed, or
-    /// capture is probably not allowed. Until then it assumes loud music, so a launch, a new output with nothing
-    /// playing, or the tap restart that follows a just-granted permission does not lower the volume.
-    private var assumesWorstCase: Bool {
-        tapError != nil || probablyDenied
+    private var calibratedFullScale: Double? {
+        profile?.calibratedFullScale(offset: offset, jack: jack)
     }
 
     private var maxGain: Double? {
-        profile.map {
-            LimitPolicy.maxGain(
-                limit: limit, calibratedFullScale: $0.calibratedFullScale(offset: offset, jack: jack),
-                worstCase: assumesWorstCase)
-        }
+        calibratedFullScale.map { LimitPolicy.maxGain(limit: limit, calibratedFullScale: $0) }
     }
 
-    /// Enforces the ceiling and publishes. Called on events that can change the volume or the ceiling, never per tick,
-    /// so a driver that does not take a write is retried on its next change rather than continuously.
+    /// Enforces the ceiling and publishes. Called on events that can change the volume or the ceiling, so a driver
+    /// that does not take a write is retried on its next change rather than continuously.
     private func update() {
         enforceCeiling()
         publish()
@@ -384,17 +336,6 @@ final class Limiter: LimiterActions {
         setGain(target)
         ceilingPushCount += 1
         recentPush.mark { [weak self] in self?.publish() }
-    }
-
-    private func applyBackstop() {
-        guard settings.isEnabled, !isMuted, canSetVolume, let gain, let level = measuredLevel(),
-              let target = LimitPolicy.backstopGain(level: level, gain: gain, limit: limit)
-        else { return }
-
-        log.notice("Backstop: \(level, format: .fixed(precision: 1)) dB, gain \(gain, format: .fixed(precision: 1)) → \(target, format: .fixed(precision: 1)) dB")
-        setGain(target)
-        reductionCount += 1
-        recentReduction.mark { [weak self] in self?.publish() }
     }
 
     /// Lowers the volume to `target` dB. Drivers round to their own steps (Bluetooth has 128, many USB DACs 0.5–1 dB);
@@ -420,19 +361,15 @@ final class Limiter: LimiterActions {
 
     // MARK: Measurement
 
-    /// Runs the tap only while its measurement is used and something plays; the ceiling needs no measurement.
-    private func updateMeasurement() {
-        let wanted = profile != nil && isRunning && (settings.isEnabled || popoverVisible)
-        switch tapState {
-        case .idle where wanted: startTap()
-        case .starting, .running, .failed: if !wanted { stopTap() }
-        case .idle: break
-        }
+    private var measuring: Bool {
+        if captureConfirmed, case .running = tapState { true } else { false }
     }
 
+    /// Runs the tap only while the popover is open and a profile applies.
     private func restartMeasurement() {
         stopTap()
-        updateMeasurement()
+        guard popoverVisible, profile != nil else { return }
+        startTap()
     }
 
     /// Starting runs off the main thread, because it blocks while the System Audio Recording prompt is open.
@@ -468,21 +405,18 @@ final class Limiter: LimiterActions {
 
         if let error {
             tapState = .failed
-            tapError = error
             log.error("Tap failed: \(error, privacy: .public)")
-        } else {
-            tapState = .running(tap)
-            tapError = nil
-            let timer = Timer(timeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.tick() }
-            }
-            timer.tolerance = Self.tickInterval / 10
-            // Common modes keep it running while a slider is dragged.
-            RunLoop.main.add(timer, forMode: .common)
-            self.timer = timer
+            return
         }
-        // A failure drops the ceiling to the worst case.
-        update()
+
+        tapState = .running(tap)
+        let timer = Timer(timeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        timer.tolerance = Self.tickInterval / 10
+        // Common modes keep it running while a slider is dragged.
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     private func stopTap() {
@@ -504,39 +438,17 @@ final class Limiter: LimiterActions {
         ticks += 1
         window[ticks % Self.windowLength] = block.power
 
-        if block.hasAudio {
-            confirmCapture()
-        } else if !captureConfirmed, isRunning {
+        if block.hasAudio, !captureConfirmed {
+            captureConfirmed = true
+            log.notice("Audio capture confirmed")
+        } else if !block.hasAudio, !captureConfirmed {
             silentTicks += 1
-            if silentTicks == Self.silentTicksBeforeDenied {
-                silenceOutlastedThreshold()
+            if silentTicks == Self.silentTicksBeforeRestart, !restartedForSilence {
+                restartedForSilence = true
+                restartMeasurement()
             }
         }
-
-        applyBackstop()
-        publish(menuBarLevelDue: ticks % Self.menuBarLevelTicks == 0)
-    }
-
-    private func confirmCapture() {
-        guard !captureConfirmed else { return }
-        captureConfirmed = true
-        probablyDenied = false
-        settings.captureConfirmedRequirement = codeRequirement
-        log.notice("Audio capture confirmed")
-    }
-
-    /// Called once per tap. A tap created while the permission prompt was open stays silent after Allow, so the first
-    /// time, the tap is recreated. If it is still silent and capture never worked for this code, it is probably not
-    /// allowed.
-    private func silenceOutlastedThreshold() {
-        if !restartedForSilence {
-            restartedForSilence = true
-            restartMeasurement()
-        } else if !capturedBefore {
-            probablyDenied = true
-            log.notice("Output running, tap silent: capture probably not allowed")
-            update()
-        }
+        publish()
     }
 
     /// Mean signal over the window in dBFS, or nil when silent.
@@ -545,32 +457,13 @@ final class Limiter: LimiterActions {
         return power > LimitPolicy.silencePower ? 10 * log10(power) : nil
     }
 
-    private func measuredLevel() -> Double? {
-        guard measuring, let profile, let signalLevel else { return nil }
-        return level(ofSignal: signalLevel, profile: profile)
-    }
-
-    /// Estimated dB SPL of a signal at the current volume; nil when the volume is all the way down.
-    private func level(ofSignal dBFS: Double, profile: HeadphoneProfile) -> Double? {
-        // Without a volume control, the output is at a fixed level.
-        let gain = gain ?? 0
-        guard gain.isFinite else { return nil }
-        return profile.calibratedFullScale(offset: offset, jack: jack) + gain + dBFS
-    }
-
     // MARK: Display
 
-    private func publish(menuBarLevelDue: Bool = false) {
+    private func publish() {
         let snapshot = makeSnapshot()
         // The closed popover's window lives on; updating it would re-render it for nobody. Opening it publishes.
         if popoverVisible { display.update(snapshot) }
-
-        let state = MenuBarState(snapshot)
-        let shown = menuBar.value
-        // Only a level changing to another level waits for its 2 Hz turn.
-        if menuBarLevelDue || state.variant != shown.variant || state.level == nil || shown.level == nil {
-            menuBar.update(state)
-        }
+        menuBar.update(MenuBarState(snapshot))
     }
 
     private func makeSnapshot() -> DisplaySnapshot {
@@ -590,38 +483,36 @@ final class Limiter: LimiterActions {
             limit: limit,
             offset: offset,
             reading: reading(),
-            measurementIssue: tapError.map { .tapError($0) } ?? (probablyDenied ? .probablyDenied : nil),
             volume: volume.map(Self.quantised),
             ceiling: ceiling.map(Self.quantised),
             ceilingEngaged: ceiling != nil && (recentPush.isSet || atCeiling),
-            reductionCount: reductionCount,
             ceilingPushCount: ceilingPushCount,
             noVolumeControl: profile != nil && !canSetVolume,
             customProfiles: settings.customProfiles,
             recentProfiles: recentProfiles,
-            showMenuBarLevel: settings.showMenuBarLevel,
             opensAtLogin: opensAtLogin,
             jack: jack)
     }
 
+    /// The measured level once capture works, else the loudest the output can get at the current volume (a full-scale
+    /// signal). Without a volume control the output is at a fixed level.
     private func reading() -> DisplaySnapshot.Reading {
         if isMuted { return .muted }
-        guard let profile else { return .silent }
+        let gain = gain ?? 0
+        guard let calibratedFullScale, gain.isFinite else { return .silent }
 
         guard measuring else {
-            guard let bound = displayed(level(ofSignal: 0, profile: profile)) else { return .silent }
-            return .bound(bound)
+            return displayed(calibratedFullScale + gain).map { .bound($0.rounded, $0.zone) } ?? .silent
         }
-
-        guard let level = measuredLevel(), let rounded = displayed(level) else { return .silent }
-        return .level(rounded, recentReduction.isSet ? .over : LimitPolicy.zone(level: level, limit: limit))
+        guard let signalLevel, let level = displayed(calibratedFullScale + gain + signalLevel) else { return .silent }
+        return .level(level.rounded, level.zone)
     }
 
-    /// A level as the display rounds it, or nil at or below the display's floor.
-    private func displayed(_ level: Double?) -> Int? {
-        guard let level else { return nil }
+    /// A level as the display rounds it, with its zone; nil at or below the display's floor.
+    private func displayed(_ level: Double) -> (rounded: Int, zone: DisplaySnapshot.Zone)? {
         let rounded = Int(level.rounded())
-        return rounded > DisplaySnapshot.levelFloor ? rounded : nil
+        guard rounded > DisplaySnapshot.levelFloor else { return nil }
+        return (rounded, LimitPolicy.zone(level: level, limit: limit))
     }
 
     /// The ceiling as a volume slider position; nil when nothing is enforced. Converting dB to a slider position asks
@@ -643,7 +534,7 @@ final class Limiter: LimiterActions {
     }
 }
 
-/// A flag that stays set for 2 s after the last `mark`, e.g. to keep "over the limit" visible after a reduction.
+/// A flag that stays set for 2 s after the last `mark`, e.g. to keep the ceiling marker lit after a push.
 @MainActor
 private final class RecentFlag {
     private(set) var isSet = false

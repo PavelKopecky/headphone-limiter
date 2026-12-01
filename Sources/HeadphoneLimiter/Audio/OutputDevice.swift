@@ -119,11 +119,6 @@ struct OutputDevice {
             propertyAddress(kAudioDevicePropertyMute, scope: kAudioObjectPropertyScopeOutput), default: UInt32(0)) == 1
     }
 
-    /// Whether any process is playing through the device. Assumed true when the device does not say.
-    func isRunningSomewhere() -> Bool {
-        id.read(propertyAddress(kAudioDevicePropertyDeviceIsRunningSomewhere), default: UInt32(0)).map { $0 != 0 } ?? true
-    }
-
     /// Volume slider position (0…1) that corresponds to a gain in dB. Channels of one device share a volume curve.
     func volumeScalar(forGain gain: Double) -> Double {
         guard let control = volumeControl, control.reportsDecibels, let element = control.elements.first else {

@@ -10,23 +10,12 @@ enum LimitPolicy {
     /// ceiling rather than back on the step above it: always for steps up to 0.5 dB (Bluetooth ≈ 0.45 dB), and at
     /// most 0.25 dB over it for 1 dB steps.
     static let ceilingMargin = 0.25
-    /// dB below the limit the backstop aims for when it lowers the volume.
-    private static let margin = 1.0
-    /// Short-term A-weighted level of loud, modern masters (dBFS); sets the volume ceiling so they arrive at the limit.
-    private static let loudMusicLevel = -6.0
     /// Mean power below −90 dBFS counts as silence.
     static let silencePower = 1e-9
 
-    /// Volume ceiling, like the iPhone: the highest device gain (dB) at which loud music reaches the limit, or, while
-    /// nothing can be measured, at which a full-scale signal would.
-    static func maxGain(limit: Int, calibratedFullScale: Double, worstCase: Bool) -> Double {
-        Double(limit) - calibratedFullScale - (worstCase ? 0 : loudMusicLevel)
-    }
-
-    /// The gain the backstop lowers to when the measured level is over the limit, or nil when it is not.
-    static func backstopGain(level: Double, gain: Double, limit: Int) -> Double? {
-        guard level > Double(limit) + tolerance else { return nil }
-        return gain - (level - Double(limit) + margin)
+    /// Volume ceiling, like the iPhone: the highest device gain (dB) at which a full-scale signal reaches the limit.
+    static func maxGain(limit: Int, calibratedFullScale: Double) -> Double {
+        Double(limit) - calibratedFullScale
     }
 
     static func zone(level: Double, limit: Int) -> DisplaySnapshot.Zone {

@@ -13,8 +13,6 @@ struct VolumeGauge: View {
     let engaged: Bool
     let pushCount: Int
     let muted: Bool
-    /// The backstop just lowered the volume: the fill springs down.
-    let dropping: Bool
 
     private static func percent(_ fraction: Double) -> Int { Int((fraction * 100).rounded()) }
 
@@ -54,7 +52,7 @@ struct VolumeGauge: View {
                         .fill(Design.gaugeFill)
                         .frame(width: max(Design.gaugeFillMinWidth, width * volume), height: Design.gaugeTrackHeight)
                         .opacity(volume == 0 ? 0 : muted ? Design.mutedFillOpacity : 1)
-                        .motion(dropping ? .gaugeDrop : .gaugeFill, value: volume)
+                        .motion(.gaugeFill, value: volume)
 
                     if let ceiling {
                         Capsule()
@@ -156,25 +154,6 @@ struct CalibrationRow: View {
                 .accessibilityValue(text)
         }
         .frame(minHeight: Design.rowHeight)
-    }
-}
-
-/// The only action that fixes a denied System Audio Recording permission (§4.6).
-struct PermissionButton: View {
-    private static let settingsPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")
-
-    var body: some View {
-        Button {
-            if let url = Self.settingsPane { NSWorkspace.shared.open(url) }
-        } label: {
-            Label("Allow Audio Recording…", systemImage: "waveform.badge.mic")
-                // At its full size the symbol makes the label taller than a line, and the button 1.5 pt taller
-                // than the large control size's 28.
-                .imageScale(.small)
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        .controlSize(.large)
     }
 }
 

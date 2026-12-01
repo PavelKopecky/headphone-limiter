@@ -54,7 +54,7 @@ struct PopoverView: View {
             HeaderBar(
                 mode: snapshot.mode, deviceName: snapshot.deviceName, enabled: snapshot.enabled,
                 customProfiles: snapshot.customProfiles, recentProfiles: snapshot.recentProfiles,
-                showMenuBarLevel: snapshot.showMenuBarLevel, opensAtLogin: snapshot.opensAtLogin,
+                opensAtLogin: snapshot.opensAtLogin,
                 isFormOpen: ui.isFormOpen, actions: actions, ui: ui
             )
             .equatable()
@@ -89,7 +89,7 @@ struct PopoverView: View {
     }
 }
 
-/// Level, volume, limit and the conditional rows, for an output with a profile (states 1–11 and 16).
+/// Level, volume, limit and the conditional rows, for an output with a profile (states 1–8 and 13).
 private struct MainLayout: View {
     let snapshot: DisplaySnapshot
     let profile: HeadphoneProfile
@@ -101,25 +101,18 @@ private struct MainLayout: View {
         profile.needsCalibration && (snapshot.offset != 0 || isCalibrating)
     }
 
-    /// Only while limiting is on, like the attention glyph and the menu bar dot: with it off, nothing depends on
-    /// the measurement.
-    private var showsPermission: Bool {
-        snapshot.enabled && snapshot.measurementIssue == .probablyDenied
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Design.sectionSpacing) {
             LevelPlatter(
                 reading: snapshot.reading, limit: snapshot.limit, enabled: snapshot.enabled,
-                status: StatusGlyph.Kind(snapshot), reductionCount: snapshot.reductionCount)
+                needsAttention: snapshot.needsAttention)
                 .background(LimitScrollMonitor(limit: snapshot.limit, actions: actions))
 
             Grid(horizontalSpacing: Design.rowSpacing, verticalSpacing: Design.sectionSpacing) {
                 if !snapshot.noVolumeControl {
                     VolumeGauge(
                         volume: snapshot.volume ?? 0, ceiling: snapshot.ceiling, engaged: snapshot.ceilingEngaged,
-                        pushCount: snapshot.ceilingPushCount, muted: snapshot.reading == .muted,
-                        dropping: snapshot.reading.isOver)
+                        pushCount: snapshot.ceilingPushCount, muted: snapshot.reading == .muted)
                     .motionTransition(.row)
                 }
 
@@ -130,15 +123,9 @@ private struct MainLayout: View {
                 CalibrationRow(offset: snapshot.offset, enabled: snapshot.enabled, actions: actions)
                     .motionTransition(.row)
             }
-
-            if showsPermission {
-                PermissionButton()
-                    .motionTransition(.row)
-            }
         }
         .background(LimitKeyMonitor(limit: snapshot.limit, sliderFocused: sliderFocused, actions: actions))
         .motion(.row, value: snapshot.noVolumeControl)
         .motion(.row, value: showsCalibration)
-        .motion(.row, value: showsPermission)
     }
 }

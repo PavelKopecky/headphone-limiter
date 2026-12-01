@@ -6,30 +6,34 @@ struct LevelPlatter: View {
     let reading: DisplaySnapshot.Reading
     let limit: Int
     let enabled: Bool
-    let status: StatusGlyph.Kind
-    let reductionCount: Int
+    /// Limiting is on, but nothing can be enforced.
+    let needsAttention: Bool
 
     private var meterLevel: Int? {
         switch reading {
-        case .level(let level, _), .bound(let level): level
+        case .level(let level, _), .bound(let level, _): level
         case .silent, .muted: nil
         }
     }
 
-    /// Zone colours only for a measurement while limiting: a bound is not a verdict.
+    /// Zone colours only while limiting.
     private var meterZone: DisplaySnapshot.Zone? {
-        if enabled, case .level(_, let zone) = reading { zone } else { nil }
+        guard enabled else { return nil }
+        return switch reading {
+        case .level(_, let zone), .bound(_, let zone): zone
+        case .silent, .muted: nil
+        }
     }
 
     private var accessibilityValue: String {
         let value = switch reading {
-        case .level(let level, _) where enabled: "\(level) decibels, limit \(limit)"
         case .level(let level, _): "\(level) decibels"
-        case .bound(let level): "At most \(level) decibels"
+        case .bound(let level, _): "At most \(level) decibels"
         case .silent: "Silent"
         case .muted: "Muted"
         }
-        return status.label.map { "\(value), \($0)" } ?? value
+        let withLimit = enabled && meterLevel != nil ? "\(value), limit \(limit)" : value
+        return needsAttention ? "\(withLimit), \(StatusGlyph.label)" : withLimit
     }
 
     var body: some View {
@@ -37,7 +41,7 @@ struct LevelPlatter: View {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 HeroReading(reading: reading, enabled: enabled)
                 Spacer(minLength: 0)
-                StatusGlyph(kind: status, reductionCount: reductionCount)
+                StatusGlyph(isShown: needsAttention)
             }
             .frame(height: Design.heroRowHeight)
             .padding(.top, -Design.heroTopTrim)
@@ -68,13 +72,13 @@ private struct HeroReading: View {
     private var slot: Slot {
         switch reading {
         case .level(let level, _): .number(level, bound: false)
-        case .bound(let level): .number(level, bound: true)
+        case .bound(let level, _): .number(level, bound: true)
         case .silent: .rest
         case .muted: .muted
         }
     }
 
-    /// Changes only when different content takes the slot or `≤` comes or goes, so that the digits roll instead.
+    /// Changes only when different content takes the slot or `≤` comes or goes, not when the number does.
     private var slotKind: Int {
         switch slot {
         case .number(_, bound: false): 0
@@ -98,7 +102,7 @@ private struct HeroReading: View {
                     Text(level, format: .number)
                         .font(Design.heroNumber)
                         .monospacedDigit()
-                        .foregroundStyle(enabled && !bound ? .primary : .secondary)
+                        .foregroundStyle(enabled ? .primary : .secondary)
                 }
                 .motionTransition(.heroSwap)
             case .rest:
@@ -151,67 +155,32 @@ private extension View {
     }
 }
 
-/// The trailing glyph of the hero row: attention (nothing to enforce with, or no measurement) over the over-limit
-/// arrow. One image that stays in its 22 pt slot, centred on the digits and ending at the meter's trailing edge, so it
-/// bounces on the reduction that shows it.
+/// The trailing glyph of the hero row while nothing can be enforced: one image in its 22 pt slot, centred on the
+/// digits and ending at the meter's trailing edge.
 struct StatusGlyph: View {
-    enum Kind: Equatable {
-        case none
-        case overLimit
-        case attention(DisplaySnapshot.Attention)
+    /// The tooltip and accessibility label.
+    static let label = "No Volume Control"
 
-        init(_ snapshot: DisplaySnapshot) {
-            if let attention = snapshot.attention {
-                self = .attention(attention)
-            } else if snapshot.enabled, snapshot.reading.isOver {
-                self = .overLimit
-            } else {
-                self = .none
-            }
-        }
-
-        /// The tooltip and accessibility label.
-        var label: String? {
-            switch self {
-            case .none: nil
-            case .overLimit: "Over Limit"
-            case .attention(.noVolumeControl): "No Volume Control"
-            case .attention(.measurement(.probablyDenied)): "Audio Recording Not Allowed"
-            case .attention(.measurement(.tapError)): "Audio Unavailable"
-            }
-        }
-
-        /// The tap error's own description, for the pointer.
-        var help: String? {
-            if case .attention(.measurement(.tapError(let error))) = self { error } else { label }
-        }
-    }
-
-    let kind: Kind
-    let reductionCount: Int
+    let isShown: Bool
 
     var body: some View {
-        let attention = if case .attention = kind { true } else { false }
-
-        Image(systemName: attention ? "exclamationmark.triangle.fill" : "arrow.down.circle.fill")
+        Image(systemName: "exclamationmark.triangle.fill")
             .font(Design.statusGlyph)
             .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, attention ? Design.attention : Design.zoneOver)
-            .symbolReplaceTransition()
-            .bounce(on: reductionCount)
-            .opacity(kind == .none ? 0 : 1)
-            .help(kind.help ?? "")
+            .foregroundStyle(.white, Design.attention)
+            .opacity(isShown ? 1 : 0)
+            .help(isShown ? Self.label : "")
             .offset(x: Design.statusGlyphTrailingBearing)
             .frame(width: Design.statusGlyphSlot, height: Design.statusGlyphSlot, alignment: .trailing)
             .centredOnHeroDigits()
-            .motion(.heroSwap, value: kind)
+            .motion(.heroSwap, value: isShown)
     }
 }
 
 /// One Canvas: 35 segments from 40 to 110 dB and the limit marker. The segment that holds the level is the top lit
 /// one. With a zone, each lit segment takes the zone of the highest level it shows: its upper edge, or, in the top
-/// one, the reading's zone, so the top segment always matches the reading. Without one (a bound, or limiting off) lit
-/// segments are neutral. The lit count follows the level instantly; the limit (marker and bands) animates. Edges fall
+/// one, the reading's zone, so the top segment always matches the reading. Without one (limiting off) lit segments
+/// are neutral. The lit count follows the level instantly; the limit (marker and bands) animates. Edges fall
 /// on whole device pixels.
 struct LevelMeter: View, Animatable {
     @Environment(\.displayScale) private var displayScale

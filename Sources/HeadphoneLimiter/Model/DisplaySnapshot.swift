@@ -20,8 +20,8 @@ struct DisplaySnapshot: Equatable {
 
     /// How many recently chosen profiles the dropdown offers besides the current one.
     static let maxRecentProfiles = 3
-    /// The quietest level shown, in dB SPL: the bottom of the meter. Readings at or below it are silent, so a quiet
-    /// fade at a low volume never shows a one-digit or negative level.
+    /// The quietest level shown, in dB SPL: the bottom of the meter. Levels at or below it are silent, so a low volume
+    /// never shows a one-digit or negative level.
     static let levelFloor = 40
 
     enum Zone: Equatable {
@@ -29,39 +29,20 @@ struct DisplaySnapshot: Equatable {
         case ok
         /// Within 5 dB of the limit.
         case loud
-        /// Over the limit, or lowered by the backstop in the last 2 s.
+        /// Over the limit: possible only while limiting is off, or without a volume control.
         case over
     }
 
-    /// Why audio cannot be measured. It holds whatever the reading shows, muted and silent included.
-    enum MeasurementIssue: Equatable {
-        /// The tap delivered exact digital silence for 3 s while the output played, again after a restart, and capture
-        /// never worked for this code.
-        case probablyDenied
-        /// The tap could not start.
-        case tapError(String)
-    }
-
+    /// What the hero shows. Audio is measured only while the popover is open, and only once capture works.
     enum Reading: Equatable {
+        /// No profile, the volume all the way down, no signal, or a level at or below `levelFloor`.
         case silent
         case muted
         /// Measured level in dB SPL.
         case level(Int, Zone)
-        /// The most a full-scale signal could reach at the current volume: capture is not confirmed yet in this
-        /// session, or `measurementIssue` says why it cannot be.
-        case bound(Int)
-
-        /// Over the limit, or lowered by the backstop in the last 2 s.
-        var isOver: Bool {
-            if case .level(_, .over) = self { true } else { false }
-        }
-    }
-
-    /// What needs the user on a limited output, in order of precedence: nothing can be enforced, then nothing can be
-    /// measured.
-    enum Attention: Equatable {
-        case noVolumeControl
-        case measurement(MeasurementIssue)
+        /// The loudest the output can get at the current volume (a full-scale signal), in dB SPL: capture is not
+        /// confirmed yet in this session.
+        case bound(Int, Zone)
     }
 
     /// The output's Core Audio UID, which identifies it; nil with no output.
@@ -73,66 +54,46 @@ struct DisplaySnapshot: Equatable {
     var limit: Int
     var offset: Int
     var reading: Reading
-    var measurementIssue: MeasurementIssue?
     /// Device volume, 0…1; nil when the device has no volume control.
     var volume: Double?
     /// Highest volume the limiter allows, 0…1; nil when not enforcing.
     var ceiling: Double?
     /// The volume is at the ceiling, or was pushed back to it in the last 2 s.
     var ceilingEngaged: Bool
-    /// Incremented on every backstop reduction and every ceiling push, to key animations.
-    var reductionCount: Int
+    /// Incremented on every ceiling push, to key its animation.
     var ceilingPushCount: Int
     /// A profile applies, but the device volume cannot be set, so nothing can be enforced.
     var noVolumeControl: Bool
     var customProfiles: [HeadphoneProfile]
     /// Up to `maxRecentProfiles` recently chosen profiles, newest first, without the current one.
     var recentProfiles: [HeadphoneProfile]
-    var showMenuBarLevel: Bool
     var opensAtLogin: Bool
     /// Output of this Mac's headphone jack, for the levels of Mac Headphone Jack profiles.
     var jack: JackVoltage
 
-    /// Nil unless limiting is on and a profile applies.
-    var attention: Attention? {
-        guard enabled, mode.profile != nil else { return nil }
-        if noVolumeControl { return .noVolumeControl }
-        return measurementIssue.map { .measurement($0) }
+    /// Limiting is on for a profile, but nothing can be enforced.
+    var needsAttention: Bool {
+        enabled && mode.profile != nil && noVolumeControl
     }
 }
 
-/// What the menu bar item shows. Derived from the snapshot, with the level throttled by its publisher.
-struct MenuBarState: Equatable {
-    enum Variant: Equatable {
-        case active
-        /// Something needs the user: probably denied, tap error, no volume control, or an unknown output.
-        case attention
-        case disabled
-        /// No output, or an output that is not limited.
-        case inactive
-    }
+/// What the menu bar item shows, derived from the snapshot.
+enum MenuBarState: Equatable {
+    case active
+    /// Something needs the user: no volume control, or an unknown output.
+    case attention
+    case disabled
+    /// No output, or an output that is not limited.
+    case inactive
 
-    var variant: Variant
-    /// The measured level beside the glyph; nil shows the glyph alone.
-    var level: Int?
-}
-
-extension MenuBarState {
     init(_ snapshot: DisplaySnapshot) {
         switch snapshot.mode {
         case .noDevice, .notLimited:
-            variant = .inactive
+            self = .inactive
         case .unknown:
-            variant = .attention
+            self = .attention
         case .limiting:
-            variant = !snapshot.enabled ? .disabled : snapshot.attention != nil ? .attention : .active
-        }
-
-        level = if snapshot.showMenuBarLevel, snapshot.enabled, snapshot.mode.profile != nil,
-                   case .level(let level, _) = snapshot.reading {
-            level
-        } else {
-            nil
+            self = !snapshot.enabled ? .disabled : snapshot.needsAttention ? .attention : .active
         }
     }
 }

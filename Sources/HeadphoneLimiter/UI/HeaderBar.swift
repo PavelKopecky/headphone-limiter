@@ -1,14 +1,13 @@
 import SwiftUI
 
 /// Status circle, device name, profile pop-up, Options menu and the limiting switch (docs/DESIGN.md §4.1).
-/// Equatable, so the 10 Hz level updates do not rebuild the menus.
+/// Equatable, so volume changes do not rebuild the menus.
 struct HeaderBar: View, Equatable {
     let mode: DisplaySnapshot.Mode
     let deviceName: String?
     let enabled: Bool
     let customProfiles: [HeadphoneProfile]
     let recentProfiles: [HeadphoneProfile]
-    let showMenuBarLevel: Bool
     let opensAtLogin: Bool
     let isFormOpen: Bool
     let actions: LimiterActions
@@ -17,7 +16,7 @@ struct HeaderBar: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.mode == rhs.mode && lhs.deviceName == rhs.deviceName && lhs.enabled == rhs.enabled
             && lhs.customProfiles == rhs.customProfiles && lhs.recentProfiles == rhs.recentProfiles
-            && lhs.showMenuBarLevel == rhs.showMenuBarLevel && lhs.opensAtLogin == rhs.opensAtLogin
+            && lhs.opensAtLogin == rhs.opensAtLogin
             && lhs.isFormOpen == rhs.isFormOpen
     }
 
@@ -65,7 +64,7 @@ struct HeaderBar: View, Equatable {
             // Fills the row instead of a spacer, so a long name gets every point up to the Options button.
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            OptionsMenu(showMenuBarLevel: showMenuBarLevel, opensAtLogin: opensAtLogin, actions: actions)
+            OptionsMenu(opensAtLogin: opensAtLogin, actions: actions)
 
             Toggle("Limit Loudness", isOn: Binding(get: { limiting }, set: actions.setEnabled))
                 .toggleStyle(.switch)
@@ -259,16 +258,14 @@ private enum Catalogue {
     }
 }
 
-/// The `ellipsis` menu: menu bar level, Open at Login, About and Quit (§9).
+/// The `ellipsis` menu: Open at Login, About and Quit (§9).
 private struct OptionsMenu: View {
-    let showMenuBarLevel: Bool
     let opensAtLogin: Bool
     let actions: LimiterActions
 
     var body: some View {
         GlassEffectContainer(spacing: Design.glassSpacing) {
             Menu {
-                Toggle("Show Level in Menu Bar", isOn: Binding(get: { showMenuBarLevel }, set: actions.setShowMenuBarLevel))
                 Toggle("Open at Login", isOn: Binding(get: { opensAtLogin }, set: actions.setOpensAtLogin))
 
                 Divider()

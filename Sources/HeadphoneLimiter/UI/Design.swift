@@ -140,12 +140,10 @@ enum Motion {
     /// Limit and ceiling markers moving.
     case marker
     case gaugeFill
-    /// The volume dropping after a backstop reduction.
-    case gaugeDrop
     case statusCircle
     /// Main layout, form, tiles and header-only replacing each other.
     case mode
-    /// Calibration row, permission button and form rows appearing.
+    /// Calibration row and form rows appearing.
     case row
 
     func animation(reduced: Bool) -> Animation {
@@ -154,7 +152,6 @@ enum Motion {
         case .heroSwap, .row: reduced ? .easeInOut(duration: 0.2) : .smooth(duration: 0.25)
         case .marker: .smooth(duration: 0.2)
         case .gaugeFill: reduced ? .easeOut(duration: 0.15) : .smooth(duration: 0.2)
-        case .gaugeDrop: reduced ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.15)
         case .statusCircle: .smooth(duration: 0.25)
         case .mode: reduced ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3)
         }
@@ -165,7 +162,7 @@ enum Motion {
         return switch self {
         case .heroSwap, .mode: AnyTransition(.blurReplace)
         case .row: .opacity.combined(with: .move(edge: .top))
-        case .numeric, .marker, .gaugeFill, .gaugeDrop, .statusCircle: .opacity
+        case .numeric, .marker, .gaugeFill, .statusCircle: .opacity
         }
     }
 }
@@ -194,11 +191,6 @@ extension View {
     /// Replaces an SF Symbol with the replace effect, or cross-fades it under Reduce Motion.
     func symbolReplaceTransition() -> some View {
         modifier(SymbolReplaceTransition())
-    }
-
-    /// Bounces an SF Symbol whenever `value` changes, except under Reduce Motion.
-    func bounce(on value: Int) -> some View {
-        modifier(Bounce(value: value))
     }
 
     /// Scales up and back whenever `trigger` changes, or blinks under Reduce Motion: the ceiling push-back.
@@ -250,15 +242,6 @@ private struct SymbolReplaceTransition: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-    }
-}
-
-private struct Bounce: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let value: Int
-
-    func body(content: Content) -> some View {
-        content.symbolEffect(.bounce, value: reduceMotion ? 0 : value)
     }
 }
 

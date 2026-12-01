@@ -12,7 +12,6 @@ protocol LimiterActions: AnyObject {
     /// Adds or replaces a custom profile; a new one is assigned to the current output.
     func saveCustomProfile(_ profile: HeadphoneProfile)
     func deleteCustomProfile(id: String)
-    func setShowMenuBarLevel(_ show: Bool)
     func setOpensAtLogin(_ open: Bool)
     func popoverDidAppear()
     func popoverDidDisappear()
