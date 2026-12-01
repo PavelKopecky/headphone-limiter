@@ -13,6 +13,9 @@ A macOS menu bar app that keeps your headphone listening level under a maximum y
 
 Requires macOS 26 or later on Apple silicon.
 
+> [!NOTE]
+> This app is vibecoded: AI wrote all of it, and I have not reviewed any of the code. I'm making it public in case it's useful to someone else, not claiming it is perfect in any way. Contributions and suggestions for improvement are welcome.
+
 ## Install
 
 1. Open `Headphone Limiter <version>.dmg` and drag Headphone Limiter to Applications.
