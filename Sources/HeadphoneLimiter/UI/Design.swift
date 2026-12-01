@@ -120,11 +120,11 @@ enum Design {
     static let mutedFillOpacity = 0.3
     static let gaugeFill = HierarchicalShapeStyle.secondary
     /// The level platter and the form group: a plain tint, matched to what the vibrant `.fill.quaternary` gives on the
-    /// panel (about 4 % white in dark mode). A vibrant fill blends with the panel's backdrop, which the panel can lack
+    /// panel (about 6 % white in dark mode). A vibrant fill blends with the panel's backdrop, which the panel can lack
     /// for a frame after it opens, and then draws black.
     static let platter = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            ? NSColor(white: 1, alpha: 0.04)
+            ? NSColor(white: 1, alpha: 0.06)
             : NSColor(white: 0, alpha: 0.04)
     })
 }

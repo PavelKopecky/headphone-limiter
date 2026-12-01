@@ -96,7 +96,7 @@ These are system semantic colours only. There are no hex values in the app UI; h
 | `unlit` | `.fill.tertiary` | unlit segments |
 | `gaugeTrack` | `.fill` | gauge track from 0 to the ceiling: the Limit slider's track tone |
 | `aboveCeiling` | `.fill.tertiary` | gauge range from the ceiling to 1: one step lighter, as far from the panel as unlit segments from the platter |
-| `platter` | plain 4 % white (dark) or black (light), matched to the vibrant `.fill.quaternary` on the panel; a vibrant fill draws black on a frame without the panel's backdrop | level platter, form group |
+| `platter` | plain 6 % white (dark) or 4 % black (light), matched to the vibrant `.fill.quaternary` on the panel; a vibrant fill draws black on a frame without the panel's backdrop | level platter, form group |
 | hover highlight | `.fill.quaternary` (drawn only on hover, so never on the opening frame) | profile pop-up |
 | `gaugeFill` | `.secondary` | volume fill; lit segments of a bound reading or with limiting off |
 | `restBar` | `.tertiary` | silent rest bar |
