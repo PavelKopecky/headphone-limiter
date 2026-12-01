@@ -561,7 +561,7 @@ None: the item is the glyph alone.
 | `Headphone Level`, `Volume`, the accessibility values in §5 | VoiceOver |
 | `Headphone Limiter` | menu bar item accessibility label and the glyph image's `accessibilityDescription` |
 | `Headphones` | accessibility label of the suggestion tile's chevron menu |
-| `NSAudioCaptureUsageDescription`: keep the current single sentence | system permission prompt (required by TCC) |
+| `NSAudioCaptureUsageDescription`: "Headphone Limiter measures the loudness of system audio while its popover is open, to show the current level. Audio is never recorded." | system permission prompt (required by TCC) |
 
 A tooltip that repeats its control's accessibility label sets no accessibility hint (`tooltip(_:)`): `.help` alone would also set the hint, and VoiceOver would speak the label twice.
 

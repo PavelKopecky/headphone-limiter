@@ -15,6 +15,6 @@
     <key>LSUIElement</key><true/>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Headphone Limiter measures the loudness of system audio (without recording it) to keep your headphones below the level you set.</string>
+    <string>Headphone Limiter measures the loudness of system audio while its popover is open, to show the current level. Audio is never recorded.</string>
 </dict>
 </plist>
