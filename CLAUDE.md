@@ -6,7 +6,7 @@ macOS 26+ menu bar app (Apple silicon, SwiftPM, no Xcode project) that keeps hea
 
 - `./build.sh` builds a release `dist/Headphone Limiter.app` (stripped, hardened runtime, symbols in `dist/Headphone Limiter.app.dSYM`) and never launches it. `--dmg` adds `dist/Headphone Limiter <version>.dmg`; `--icon` re-renders `Resources/AppIcon.icns` from `Tools/MakeIcon.swift`. `SIGN_IDENTITY=<identity>` signs with a stable identity; ad hoc otherwise. `NOTARY_PROFILE=<notarytool keychain profile>` with `--dmg` and `SIGN_IDENTITY` notarizes and staples the DMG.
 - `./snapshots.sh [dir]` renders every popover state of `docs/DESIGN.md` §5 from the fixtures in `Tools/Snapshots.swift` to PNG (default `dist/snapshots`), light and dark at 2×, plus the menu bar glyphs at 4× and 1×. Run it again with Increase Contrast on for the `-contrast` variants. It compiles only `Model/`, `Catalog/` and `UI/` with `swiftc` and touches no audio, so agents may run it. Give every new state a fixture.
-- `swift Tools/MakeBanner.swift docs/assets/banner.png` re-renders the README banner from `Resources/AppIcon.icns`. The README's popover images are `01-measuring` snapshots copied to `docs/assets/popover-{light,dark}.png`.
+- `swift Tools/MakeBanner.swift docs/assets/banner.png` re-renders the README banner from `Resources/AppIcon.icns`.
 - `open "dist/Headphone Limiter.app"` runs the app; only with a person present (see Safety).
 - Version: `CFBundleShortVersionString` in `Resources/Info.plist`. The build number is the git commit count, set by `build.sh`.
 
