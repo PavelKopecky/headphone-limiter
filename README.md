@@ -1,4 +1,13 @@
-# Headphone Limiter
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Headphone Limiter" width="100%">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/popover-dark.png">
+    <img src="docs/assets/popover-light.png" alt="The Headphone Limiter popover" width="300">
+  </picture>
+</p>
 
 A macOS menu bar app that keeps your headphone listening level under a maximum you set in dB SPL, much like Reduce Loud Audio on iPhone. It is free.
 
