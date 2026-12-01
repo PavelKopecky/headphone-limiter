@@ -8,7 +8,7 @@ This spec is binding.
 2. **One platter.** Only the level (number + meter) sits on a platter. Everything else sits directly on the panel.
 3. **State is colour + shape + glyph.** Every colour cue has a non-colour twin (position, glyph or opacity), to satisfy Differentiate Without Colour.
 4. **Closed text inventory (§13).** No string outside it may be rendered.
-5. **Stable geometry.** OK, loud, over, silent, muted and worst case share one layout. The window resizes only on a mode change: form, unknown output, not limited, no output, calibration row, or permission button.
+5. **Stable geometry.** OK, loud, over, silent, muted and bound share one layout. The window resizes only on a mode change: form, unknown output, not limited, no output, or calibration row.
 
 ---
 
@@ -22,7 +22,7 @@ Put all tokens in one `enum Design` (static lets), shared by the app and the sna
 |---|---|
 | `popoverWidth` | 300, fixed (`.frame(width: 300)`) |
 | `outerPadding` | 14 on all sides (content width 272) |
-| `sectionSpacing` | 12: header → platter, platter → gauge, gauge → limit row, limit row → calibration row, last row → permission button |
+| `sectionSpacing` | 12: header → platter, platter → gauge, gauge → limit row, limit row → calibration row |
 | `platterPadding` | 12 (platter content width 248) |
 | `headerHeight` | 36 |
 | `statusCircle` | 30 diameter, glyph 14 pt semibold |
@@ -37,15 +37,14 @@ Put all tokens in one `enum Design` (static lets), shared by the app and the sna
 | `gaugeTrack` | height 4; `ceilingMarker` 2 × 12 capsule; the row's `speaker.fill` label 13 pt, framed to the marker's 12 pt so the row is exactly 12 |
 | `limitRow` | height 22; value column fixed width 52, trailing |
 | `calibrationRow` | min height 22 (the regular stepper makes it 24); value-to-stepper spacing 4 |
-| `permissionButton` | full width, height 28 (`.controlSize(.large)`; the symbol at `.imageScale(.small)`, which at full size would make it 29.5) |
 | `tile` | 2 tiles, each (272 − 10) / 2 = 131 wide (`.buttonSizing(.flexible)`, or the menu tile keeps its label's width), gap 10; symbol 20 pt in a 24 pt frame; VStack spacing 6; content top-aligned with insets of 10 above and below, inside the glass style's own 4 pt, so a one-line pair is 72 high and a two-line title makes both tiles 86; catalogue chevron 8 from the tile's top and trailing edges |
 | `formRow` | height 32; divider inset 12 on both sides; numeric field width 64; label, field and unit spacing 8; unit column 58, its static units indented 3 to the pop-up's text; borderless pop-ups' chevrons end at the content edge (the Connection pop-up overhangs its 6 pt trailing inset) |
 | `focusRing` | 3, outside the field well, `keyboardFocusIndicatorColor` |
 | `hoverHighlightPadding` | 4 horizontal, 1 vertical |
 
 Resulting heights (all whole points):
-- main state 223 pt (199 without the gauge, state 10);
-- with the calibration row 259; with the permission button 263; with both 299;
+- main state 223 pt (199 without the gauge, state 7);
+- with the calibration row 259;
 - not limited / no output 64.
 
 ### 2.2 Radii and shapes
@@ -80,7 +79,6 @@ The typeface is SF Pro, default design, everywhere. No Rounded design. Every num
 | Form labels and fields | `.body`; fields trailing-aligned |
 | Form result | `.title3.weight(.semibold)` (15) |
 | Form issue | `.subheadline`, `.secondary` |
-| Menu bar level | system menu bar font, `.monospacedDigit()` |
 
 ### 2.4 Colour
 
@@ -90,7 +88,7 @@ These are system semantic colours only. There are no hex values in the app UI; h
 |---|---|---|
 | `zoneOK` | `Color.green` | meter segments below limit − 5 |
 | `zoneLoud` | `Color.yellow` | segments from limit − 5 to the limit |
-| `zoneOver` | `Color.red` | segments above the limit; over-limit glyph |
+| `zoneOver` | `Color.red` | segments above the limit |
 | `attention` | `Color.orange` | attention glyph, ceiling marker when engaged, form issue icon |
 | accent | `Color.accentColor` | status circle (active), slider fill, switch, Save |
 | `unlit` | `.fill.tertiary` | unlit segments |
@@ -98,13 +96,14 @@ These are system semantic colours only. There are no hex values in the app UI; h
 | `aboveCeiling` | `.fill.tertiary` | gauge range from the ceiling to 1: one step lighter, as far from the panel as unlit segments from the platter |
 | `platter` | plain 6 % white (dark) or 4 % black (light), matched to the vibrant `.fill.quaternary` on the panel; a vibrant fill draws black on a frame without the panel's backdrop | level platter, form group |
 | hover highlight | `.fill.quaternary` (drawn only on hover, so never on the opening frame) | profile pop-up |
-| `gaugeFill` | `.secondary` | volume fill; lit segments of a bound reading or with limiting off |
+| `gaugeFill` | `.secondary` | volume fill; lit segments with limiting off |
 | `restBar` | `.tertiary` | silent rest bar |
 
 Rules:
-- Zone colours are applied to fills and glyphs only, never to text. The hero number stays `.primary`, or `.secondary` when disabled or worst case.
-- Segment colour is positional: each lit segment takes the zone of the highest level it shows, its upper edge, except the top lit segment, which takes the reading's own zone (`.level(Int, Zone)`, from the unrounded level, and `.over` for 2 s after a backstop reduction). The top segment therefore always matches the reading's zone: 81 at limit 85 reaches yellow, 86 reaches red, and a level the backstop has just lowered to 84 still ends in red.
-- Only a measurement while limiting gets zone colours. A bound (states 7–9) or limiting off (state 11) lights its segments in `.secondary`: a bound is not a verdict, and 40 % zone colours were too faint to show the position in light mode.
+- Zone colours are applied to fills and glyphs only, never to text. The hero number stays `.primary`, or `.secondary` when disabled.
+- Segment colour is positional: each lit segment takes the zone of the highest level it shows, its upper edge, except the top lit segment, which takes the reading's own zone (`.level(Int, Zone)` or `.bound(Int, Zone)`, from the unrounded level). The top segment therefore always matches the reading's zone: 81 at limit 85 reaches yellow, 86 reaches red.
+- Zone colours show only while limiting is on, for a measurement and a bound alike. Limiting off (state 8) lights its segments in `.secondary`: 40 % zone colours were too faint to show the position in light mode.
+- Over the limit is reachable only without a volume control (state 7) or with limiting off (state 8): the ceiling holds a full-scale signal at the limit.
 - Increase Contrast and Reduce Transparency come from the hierarchical styles and system glass. There are no custom branches.
 
 ### 2.5 Glass map
@@ -117,7 +116,6 @@ Rules:
 | Options button | `Menu` + `.buttonStyle(.glass)`, `.buttonBorderShape(.circle)`, `.controlSize(.small)`, `.menuIndicator(.hidden)`, in `GlassEffectContainer(spacing: 4)` |
 | Profile pop-up | `.menuStyle(.button)`, `.buttonStyle(.plain)` (the borderless style moves the chevron in front of the name), hover highlight capsule while enabled |
 | Choice tiles | suggestion tile `.glassProminent`; others `.glass`; `GlassEffectContainer(spacing: 4)`; leave with `.glassEffectTransition(.materialize)` (`.identity` under Reduce Motion, through the `glassTransition()` Motion helper) |
-| Permission button | `.buttonStyle(.glassProminent)`, untinted (accent): a white label on orange is about 2.2:1 |
 | Form Cancel / Save | `.glass` / `.glassProminent`, in `GlassEffectContainer(spacing: 4)` |
 | Form Delete | `Button(role: .destructive)`, `.buttonStyle(.glass)`, `.foregroundStyle(.red)`, in the same `GlassEffectContainer` as Cancel and Save |
 | Switch, slider, stepper | native |
@@ -133,12 +131,12 @@ Every animation goes through one helper, which reads `@Environment(\.accessibili
 | Number ↔ rest bar ↔ muted glyph; `≤` appearing or leaving (bound ↔ measured, the digits slide) | `.transition(.blurReplace)`, `.smooth(duration: 0.25)` | `.opacity` |
 | Meter lit count | not animated (meters are instant) | same |
 | Limit marker / ceiling marker position; ceiling marker appearing (opacity) | `.smooth(duration: 0.2)` | same |
-| Gauge fill | `.smooth(duration: 0.2)`; backstop drop `.spring(duration: 0.3, bounce: 0.15)` | `.easeOut(duration: 0.15)` |
+| Gauge fill | `.smooth(duration: 0.2)` | `.easeOut(duration: 0.15)` |
 | Ceiling push-back | marker scale 1 → 1.35 → 1, `.spring(duration: 0.35, bounce: 0.3)`, keyed on `ceilingPushCount` | 0.2 s opacity blink |
-| Status glyph | one image that stays in its slot: `.symbolEffect(.bounce, value: reductionCount)`, so the reduction that shows the arrow also bounces it; arrow ↔ triangle `.contentTransition(.symbolEffect(.replace))`; appear/disappear by opacity, `.smooth(duration: 0.25)` | no bounce; symbol cross-fade |
+| Status glyph | one image that stays in its slot; appear/disappear by opacity, `.smooth(duration: 0.25)` | `.easeInOut(duration: 0.2)` |
 | Status circle | fill `.smooth(duration: 0.25)`; glyph `.contentTransition(.symbolEffect(.replace))` | fill fade only |
 | Mode change (main ↔ form ↔ tiles ↔ header-only) | `.transition(.blurReplace)`, `.smooth(duration: 0.3)` | `.opacity` |
-| Calibration row / permission button / volume gauge row (state 10) | `.transition(.opacity.combined(with: .move(edge: .top)))`, `.smooth(duration: 0.25)` | `.opacity` |
+| Calibration row / volume gauge row (state 7) | `.transition(.opacity.combined(with: .move(edge: .top)))`, `.smooth(duration: 0.25)` | `.opacity` |
 | Form rows and the result row appearing (the buttons move with them) | same as the calibration row | `.opacity` |
 
 ---
@@ -151,19 +149,18 @@ Every animation goes through one helper, which reads `@Environment(\.accessibili
 | `HeaderBar` | Status circle, name stack, options, switch | mode, device name, profile, enabled |
 | `StatusCircle` | Profile symbol on accent or neutral fill | symbol, active |
 | `ProfileMenu` | The dropdown (§8) | catalogue, current, recents, flags |
-| `OptionsMenu` | `ellipsis` menu (§9) | launch-at-login state, show-level flag |
-| `LevelPlatter` | `HeroRow` + `LevelMeter`; one accessibility element | reading, limit, enabled, status |
-| `HeroRow` | prefix / number / rest bar / muted glyph, unit, trailing `StatusGlyph` | reading, status |
-| `StatusGlyph` | over-limit arrow or attention triangle | status (from `DisplaySnapshot.attention`, then `Reading.isOver`), reductionCount |
+| `OptionsMenu` | `ellipsis` menu (§9) | launch-at-login state |
+| `LevelPlatter` | `HeroRow` + `LevelMeter`; one accessibility element | reading, limit, enabled, needsAttention |
+| `HeroRow` | prefix / number / rest bar / muted glyph, unit, trailing `StatusGlyph` | reading, enabled, needsAttention |
+| `StatusGlyph` | attention triangle (no volume control) | shown (`DisplaySnapshot.needsAttention`) |
 | `LevelMeter` | One `Canvas`: 35 segments + limit marker | level, the reading's zone (nil: monochrome), limit, showsLimit |
 | `VolumeGauge` | Read-only track, fill, above-ceiling range, ceiling marker | volume, ceiling, engaged, pushCount |
 | `LimitRow` | "Limit", `Slider(70...100)` whole-dB, value | limit, enabled |
 | `CalibrationRow` | `tuningfork`, value, `Stepper(-15...15)` | offset, enabled |
-| `PermissionButton` | Opens the Audio Recording privacy pane | — |
 | `ChoiceTiles` | Unknown-output tiles | suggestion, catalogue |
 | `ProfileForm` | Create / edit custom profile | `ProfileDraft` (`ObservableObject`) |
-| `MenuBarLabel` | Template glyph (§10) + optional level | `MenuBarState` (throttled) |
-| `MenuBarGlyph` | Draws the item (glyph variant and level) as one template `NSImage` in code | `MenuBarState` |
+| `MenuBarLabel` | Template glyph (§10) | `MenuBarState` |
+| `MenuBarGlyph` | Draws the glyph variant as a template `NSImage` in code | `MenuBarState` |
 
 Local UI state lives in `final class PopoverUIState: ObservableObject` (`@StateObject`, no `@State`):
 - `page` (`.main` / `.form(ProfileDraft)`);
@@ -207,7 +204,7 @@ It resets when the popover closes. The form also closes when the output changes 
 ### 4.2 Level platter
 
 **Hero row.** `HStack(alignment: .firstTextBaseline, spacing: 3)`, fixed height 52, pulled up by `heroTopTrim` into the platter padding:
-- optional `≤`;
+- `≤` for a bound (§5, state 6);
 - the number, the rest bar or the muted glyph;
 - `dB`;
 - `Spacer`;
@@ -221,7 +218,7 @@ Levels at or below 40 dB (the meter's floor, `DisplaySnapshot.levelFloor`) read 
 
 **Muted glyph.** `speaker.slash.fill` 28 pt `.secondary`, leading-aligned in the same two-digit slot and centred on the digits' cap height, like the status glyph.
 
-**Meter.** One `Canvas`. The lit segments run up to and including the one that holds the level: lit count = `floor((level − 40) / 2) + 1` for a level above 40, clamped to 35, otherwise 0. Colours follow §2.4. The limit marker sits at the limit fraction (it may fall mid-segment), in `.primary`, whenever limiting is on. A bound reading lights its segments in monochrome `.secondary`, like limiting off.
+**Meter.** One `Canvas`. The lit segments run up to and including the one that holds the level: lit count = `floor((level − 40) / 2) + 1` for a level above 40, clamped to 35, otherwise 0. Colours follow §2.4. The limit marker sits at the limit fraction (it may fall mid-segment), in `.primary`, whenever limiting is on. With limiting off, lit segments are monochrome `.secondary`.
 
 ### 4.3 Volume gauge (read-only, on the panel)
 
@@ -235,11 +232,11 @@ The gauge and the Limit row are the rows of one `Grid` with three columns: label
 
 ### 4.4 Limit row
 
-Grid row: `Text("Limit")` · `Slider(value: wholeDB, in: 70...100)` (regular size, no ticks) · `Text("85 dB")` (fixed 52 wide, trailing). Scrolling over any of the three cells changes the limit (§12 item 13).
+Grid row: `Text("Limit")` · `Slider(value: wholeDB, in: 70...100)` (regular size, no ticks) · `Text("85 dB")` (fixed 52 wide, trailing). Scrolling over any of the three cells changes the limit (§12 item 12).
 - The binding rounds to whole dB.
 - Writes go to `limits[profile.id]`, persisted under `limit.<id>`.
 - Every change is persisted, whatever made it (drag, arrow keys, VoiceOver, scroll). `Settings` writes only that profile's key, and only when the whole-dB value changes.
-- Every keyboard path steps 1 dB: ←/→ anywhere (§12 item 15), and ↑/↓ while the slider has focus. The slider's own key step is not a whole dB, so rounding would make ↑ and ↓ uneven; `Slider(step: 1)` would draw 31 tick marks.
+- Every keyboard path steps 1 dB: ←/→ anywhere (§12 item 14), and ↑/↓ while the slider has focus. The slider's own key step is not a whole dB, so rounding would make ↑ and ↓ uneven; `Slider(step: 1)` would draw 31 tick marks.
 
 ### 4.5 Calibration row
 
@@ -251,50 +248,42 @@ Shown only when `profile.needsCalibration` **and** (offset ≠ 0, or `isCalibrat
 - The live hero above shows the effect.
 - `isCalibrating` is set by the dropdown's "Calibrate…" item and cleared when the popover closes. A non-zero offset therefore keeps the row visible, and calibration is never silently hidden.
 
-### 4.6 Permission button
-
-Shown only in the *probably denied* state while limiting is on (with it off, nothing depends on the measurement, like the attention glyph and the menu bar dot), after the last row: `Button { Label("Allow Audio Recording…", systemImage: "waveform.badge.mic") }`, full width. It opens `x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture`.
-
 ---
 
 ## 5. States
 
-The UI reads one derived mode, computed once per tick in the model and published only when it changes (§14).
+The UI reads one derived mode, computed in the model and published only when it changes (§14).
 
 | # | State | Trigger | Header (circle / pop-up / switch) | Hero | Meter | Status glyph | Gauge | Limit / calib | Menu bar |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Measuring, OK | measured level ≤ limit − 5 | accent / profile / on | `72 dB` primary | lit, green | — | normal | shown | glyph (+ `72 dB`) |
-| 2 | Loud | limit − 5 < level ≤ limit + 0.5 | same | `83 dB` | reaches the yellow band | — | normal | shown | same |
-| 3 | Over limit | level > limit + 0.5, or a backstop reduction in the last 2 s | same | number stays primary | reaches the red band | `arrow.down.circle.fill`, white on red, bounces on each reduction | fill springs down | shown | same |
-| 4 | Silent | measuring, no signal, not muted | same | rest bar + `dB` tertiary | all unlit | — | normal | shown | glyph, no number |
-| 5 | Muted | device muted | same | `speaker.slash.fill` 28 pt `.secondary` in the number slot; `dB` hidden | all unlit | — | fill opacity 0.3 | shown | glyph, no number |
-| 6 | Ceiling engaged | volume ≥ ceiling − 0.005, or a ceiling push in the last 2 s | same | as measured | as measured | as measured | marker orange, pulses per push | shown | same |
-| 7 | Worst case, waiting | capture not yet confirmed this session, no playback detected | same | `≤ 77 dB`, number `.secondary` | lit monochrome `.secondary`, limit marker | — | normal | shown | glyph, no number |
-| 8 | Worst case, probably denied | output running while the tap delivers exact zeros for 3 s, again for 3 s after one tap restart, and capture never confirmed for this code | same | `≤ 77 dB` | as 7 | `exclamationmark.triangle.fill` orange | normal | shown + permission button | glyph + attention dot |
-| 9 | Worst case, tap error | tap failed to start | same | `≤ 77 dB` | as 7 | orange triangle, `.help(error)` | normal | shown | glyph + attention dot |
-| 10 | No volume control | profile applies, device has no settable volume | same | measured level, fixed-gain estimate | normal | orange triangle | hidden | shown | glyph + attention dot |
-| 11 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
-| 12 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | `.fill.tertiary` + `headphones` / hidden / off, disabled | replaced by choice tiles (§6) | — | — | — | — | glyph + attention dot |
-| 13 | Not limited | stored "none", or auto-classified speakers / HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
-| 14 | No output device | device == nil | `.fill.tertiary` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
-| 15 | Custom profile form | New / Edit / Duplicate | header stays; pop-up disabled | replaced by the form (§7) | — | — | — | — | unchanged |
-| 16 | Calibrating | "Calibrate…" chosen, or offset ≠ 0 | unchanged | live | live | live | live | calibration row shown | unchanged |
+| 1 | Measuring | capture confirmed, tap running, measured level ≤ limit − 5 | accent / profile / on | `72 dB` primary | lit, green | — | normal | shown | glyph |
+| 2 | Near limit | limit − 5 < level ≤ limit + 0.5 | same | `83 dB` | reaches the yellow band | — | normal | shown | same |
+| 3 | At ceiling | volume at most 0.35 dB (`ceilingMargin` + `tolerance`) under the ceiling, or a ceiling push in the last 2 s | same | as 1, 2 or 6 | as the reading | — | marker orange, pulses per push | shown | same |
+| 4 | Silent | measuring with no signal, or volume 0, or a level at or below 40 dB; not muted | same | rest bar + `dB` tertiary | all unlit | — | normal | shown | same |
+| 5 | Muted | device muted | same | `speaker.slash.fill` 28 pt `.secondary` in the number slot; `dB` hidden | all unlit | — | fill opacity 0.3 | shown | same |
+| 6 | Bound | capture not confirmed this session, or this opening's tap not running yet (starting or failed) | same | `≤ 77 dB`, `≤` `.secondary`, number primary | as 1 and 2 | — | normal | shown | same |
+| 7 | No volume control | profile applies, device has no settable volume | same | the fixed level (measured or bound) | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention dot |
+| 8 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
+| 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | `.fill.tertiary` + `headphones` / hidden / off, disabled | replaced by choice tiles (§6) | — | — | — | — | glyph + attention dot |
+| 10 | Not limited | stored "none", or auto-classified speakers / HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 11 | No output device | device == nil | `.fill.tertiary` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 12 | Custom profile form | New / Edit / Duplicate | header stays; pop-up disabled | replaced by the form (§7) | — | — | — | — | unchanged |
+| 13 | Calibrating | "Calibrate…" chosen, or offset ≠ 0 | unchanged | live | live | live | live | calibration row shown | unchanged |
 
 Rules:
-- "Starting" is not a state. It renders as state 7, except after a tap error: state 9 holds through pauses and retries until a tap runs.
-- States 8 and 9 hold whatever the reading is: a muted (5) or silent output (volume 0) keeps the attention glyph, the permission button and the menu bar dot, because they follow the measurement issue (§14), not the hero. With limiting off (11) none of the three shows.
-- Precedence of the trailing glyph: attention (8, 9, 10) over over-limit (3).
-- In state 10, the attention glyph stays and the over-limit arrow is not shown, because the app cannot lower the volume.
-- States 1–11 and 16 share one layout. Only the conditional rows (calibration row, permission button) and the gauge in state 10 add or remove height.
+- Audio is measured only while the popover is open and a profile applies, so the system's recording indicator shows only then (§14). Each opening shows the bound (6) until its tap runs; after the first non-zero sample of the session, the hero shows the measurement (1, 2, 4).
+- The bound is the loudest the output can reach at the current volume: a full-scale signal. A tap error is only logged; the bound stays.
+- The ceiling always assumes a full-scale signal. The measurement never moves the volume.
+- The status glyph shows only in state 7 while limiting is on: the app cannot lower the volume, so the reading may be over the limit.
+- States 1–8 and 13 share one layout. Only the calibration row and the gauge in state 7 add or remove height.
 - Mute does not skip the ceiling check. The UI is unaffected.
-- The ceiling assumes a full-scale signal (the stricter ceiling) only while the measurement is known to be missing: in states 8 and 9. Otherwise, state 7 included, it assumes loud music, so a launch, a new output with nothing playing, or the tap restart that follows a just-granted permission does not lower the volume.
 
 **Accessibility** for these states:
 
 | Element | Label | Value | Notes |
 |---|---|---|---|
-| Platter (one element, children ignored) | "Headphone Level" | "72 decibels, limit 85" (limiting on) or "72 decibels" (off) / "Silent" / "Muted" / "At most 77 decibels", followed by the status glyph's label when one shows, e.g. "92 decibels, limit 85, Over Limit" | trait `.updatesFrequently` |
-| Status glyph | not an element of its own: its label ("Over Limit" / "Audio Recording Not Allowed" / "Audio Unavailable" / "No Volume Control") is part of the platter's value | — | tooltip: the label, or the tap error's description |
+| Platter (one element, children ignored) | "Headphone Level" | "72 decibels" or "At most 77 decibels", followed by ", limit 85" while limiting is on / "Silent" / "Muted"; then the status glyph's label when it shows, e.g. "109 decibels, limit 85, No Volume Control" | trait `.updatesFrequently` |
+| Status glyph | not an element of its own: its label ("No Volume Control") is part of the platter's value | — | tooltip: the label |
 | Gauge | "Volume" | "62 percent, maximum 70 percent" | |
 | Status circle | — | — | `.accessibilityHidden(true)`; the pop-up conveys the profile |
 
@@ -410,7 +399,6 @@ A native `Menu`, which becomes an NSMenu with keyboard navigation and type-selec
 ## 9. Options menu (`ellipsis`)
 
 ```
-✓ Show Level in Menu Bar          default on (today's behaviour); new key `showMenuBarLevel`
   Open at Login                   SMAppService.mainApp; checkmark from .status; default off (no auto-registration)
 ──────────
   About Headphone Limiter         NSApp.activate(); NSApp.orderFrontStandardAboutPanel(nil)
@@ -442,19 +430,14 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 
 | Variant | States | Drawing |
 |---|---|---|
-| Active | 1–7, 15, 16 | glyph |
-| Attention | 8, 9, 10, 12 | glyph + 4 pt dot centred at (16, 2), knocked out with a 1.5 pt clear ring |
-| Disabled | 11 | glyph + diagonal slash from (2, 1) to (16, 15), 1.5 pt, with a 1.25 pt clear gap on each side |
-| Inactive | 13, 14 | glyph at 40 % alpha |
+| Active | 1–6, 12, 13 | glyph |
+| Attention | 7, 9 | glyph + 4 pt dot centred at (16, 2), knocked out with a 1.5 pt clear ring |
+| Disabled | 8 | glyph + diagonal slash from (2, 1) to (16, 15), 1.5 pt, with a 1.25 pt clear gap on each side |
+| Inactive | 10, 11 | glyph at 40 % alpha |
 
-**Level text** is shown when "Show Level in Menu Bar" is on and the state is 1, 2, 3, 6 or 10 (a real measurement):
-- format `72 dB`, the menu bar font with monospaced digits;
-- otherwise the item is the glyph alone, with no room kept for a level, so a paused or muted output takes no more menu bar space than the glyph; with monospaced digits, the width changes only when the level appears or goes, or gains a third digit;
-- glyph and level are one template image (`MenuBarGlyph`), because a menu bar extra's label cannot reserve room with a layout: the level sits 4 pt after the glyph's canvas, its cap height centred on the glyph's ink (y 9), its origin on whole device pixels.
+**Performance.** The label observes a derived `MenuBarState` (the variant), published only when it changes. It never observes the popover's snapshot.
 
-**Performance.** The label observes a derived `MenuBarState` (variant + `Int?` level). It is published only when the value changes, and the level is throttled to at most 2 Hz. The label never observes the 10 Hz feed.
-
-**Accessibility:** label "Headphone Limiter", value `72 dB` when shown; the image's `accessibilityDescription` is `Headphone Limiter, 72 dB` then, in case the label modifiers do not reach the status item. The attention, disabled and inactive variants are not spoken: VoiceOver users get the state from the popover, which the item opens. Speaking them would need new VoiceOver strings (§13.4), a product decision.
+**Accessibility:** label "Headphone Limiter"; the image's `accessibilityDescription` is the same, in case the label modifiers do not reach the status item. The attention, disabled and inactive variants are not spoken: VoiceOver users get the state from the popover, which the item opens. Speaking them would need new VoiceOver strings (§13.4), a product decision.
 
 ---
 
@@ -494,33 +477,30 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 2. Rest bar replacing "––". Muted and no-volume-control are shown as distinct states.
 3. Auto-classify obvious non-headphones as *not limited*: built-in speakers (`'ispk'`), HDMI, DisplayPort, AirPlay, virtual and aggregate devices, and Apple Bluetooth speakers by product ID (Beats Pill). Only the jack, USB and Bluetooth can reach *unknown*.
 4. Bluetooth product-ID matching for AirPods and Beats, with a name fallback. This drives auto-match and the tile suggestion.
-5. *Probably denied* detection from public API (`kAudioDevicePropertyDeviceIsRunningSomewhere` + exact-zero samples for 3 s, twice, with a tap restart between), with the single permission button. The private TCC SPI is removed. One tap restart is attempted when the popover opens while capture is unconfirmed.
-6. Open at Login (SMAppService, default off), About, and Quit ⌘Q in the Options menu.
-7. Show Level in Menu Bar toggle, and the custom menu bar glyph with its variants.
-8. Mac jack voltage derived from the Mac model.
-9. Keyboard:
+5. Open at Login (SMAppService, default off), About, and Quit ⌘Q in the Options menu.
+6. The custom menu bar glyph with its variants.
+7. Mac jack voltage derived from the Mac model.
+8. Keyboard:
    - Return / Esc in the form;
    - ⌘Q;
    - arrow keys on the focused stepper (native) and slider (1 dB, §4.4);
    - type-select in menus (native);
-   - full Tab order: pop-up → options → switch → slider → stepper → permission button.
-10. Accessibility per §5, plus Reduce Motion per §2.6. Verify light, dark and Increase Contrast in snapshots.
+   - full Tab order: pop-up → options → switch → slider → stepper.
+9. Accessibility per §5, plus Reduce Motion per §2.6. Verify light, dark and Increase Contrast in snapshots.
 
 ### Should (this release if time allows, in this order)
-11. Recents: up to 3 in the dropdown, new key `recentProfiles` ([String]).
-12. "Duplicate …" for wired presets.
-13. Scroll over the platter or the Limit row changes the limit by ±1 dB per wheel notch, and by 1 dB per 8 pt of trackpad delta accumulated within one gesture; momentum after the fingers lift is ignored. Use a hover-scoped local `.scrollWheel` monitor, installed on appear and removed on disappear.
-14. No haptic feedback on the limit or the calibration stepper (owner decision: it distracts).
-15. ←/→ adjusts the limit while the popover is key and no text field has focus.
+10. Recents: up to 3 in the dropdown, new key `recentProfiles` ([String]).
+11. "Duplicate …" for wired presets.
+12. Scroll over the platter or the Limit row changes the limit by ±1 dB per wheel notch, and by 1 dB per 8 pt of trackpad delta accumulated within one gesture; momentum after the fingers lift is ignored. Use a hover-scoped local `.scrollWheel` monitor, installed on appear and removed on disappear.
+13. No haptic feedback on the limit or the calibration stepper (owner decision: it distracts).
+14. ←/→ adjusts the limit while the popover is key and no text field has focus.
 
 ### Later (out of scope now; product decisions need the owner)
-16. Apply Generic Headphones to unknown headphone-like outputs until a choice is made (product decision).
-17. Timed pause (15 min / 1 h / until output changes).
-18. Quick-value menu on the limit value (75–100 in 5 dB steps).
-19. Option-click diagnostics block.
-20. Menu bar "live meter" glyph mode.
-21. State 7's bound assumes a full-scale signal while its ceiling assumes loud music, so at the ceiling it reads up to 6 dB over the limit (`07-waiting-at-ceiling`: `≤ 91 dB` at Limit 85). Either compute it from the ceiling's assumed signal, or accept it here and in §14 (product decision).
-22. Global hotkey; App Intents; weekly exposure; export and import of custom profiles; a searchable catalogue if the submenus grow too long.
+15. Apply Generic Headphones to unknown headphone-like outputs until a choice is made (product decision).
+16. Timed pause (15 min / 1 h / until output changes).
+17. Quick-value menu on the limit value (75–100 in 5 dB steps).
+18. Option-click diagnostics block.
+19. Global hotkey; App Intents; weekly exposure; export and import of custom profiles; a searchable catalogue if the submenus grow too long.
 
 These are rejected:
 - an interactive volume slider, because it is a product change that would let the app raise volume;
@@ -548,7 +528,6 @@ Nothing outside this list may be rendered. A string not on this list is a bug.
 | `+N dB` / `0 dB` / `−N dB` | calibration row | the calibration value |
 | `Headphones` | left tile (no suggestion) | the choice needed to start limiting |
 | `<suggested profile name>` | left tile | a one-click correct choice |
-| `Allow Audio Recording…` | permission button | the only action that fixes a denial |
 | `Name`, `Connection`, `Sensitivity`, `Impedance`, `Voltage` | form row labels | field labels |
 | `<preset name> Custom` | form Name field, prefilled by Duplicate (§8.2) | an editable starting name that differs from the preset |
 | `Mac Headphone Jack`, `DAC or Amp`, `Wireless` | form picker | connection choices |
@@ -565,11 +544,11 @@ Nothing outside this list may be rendered. A string not on this list is a bug.
 | `AirPods`, `Beats`, `Over-Ear & On-Ear`, `In-Ear`, `Generic Headphones` | catalogue groups |
 | `My Headphones` | section header separating custom profiles |
 | `New Headphones…`, `Edit “<name>”…`, `Duplicate “<name>”…`, `Calibrate…` | actions |
-| `Show Level in Menu Bar`, `Open at Login`, `About Headphone Limiter`, `Quit Headphone Limiter` | app settings and lifecycle |
+| `Open at Login`, `About Headphone Limiter`, `Quit Headphone Limiter` | app settings and lifecycle |
 
 ### 13.3 Menu bar
 
-`NN dB` only.
+None: the item is the glyph alone.
 
 ### 13.4 Non-visible strings (tooltips, VoiceOver, system)
 
@@ -577,10 +556,10 @@ Nothing outside this list may be rendered. A string not on this list is a bug.
 |---|---|
 | `Limit Loudness` | switch tooltip and accessibility label |
 | `Options` | options button tooltip and accessibility label |
-| `Over Limit`, `Audio Recording Not Allowed`, `Audio Unavailable`, `No Volume Control`, the tap error's `localizedDescription` | status glyph tooltip; the labels also end the platter's accessibility value |
+| `No Volume Control` | status glyph tooltip; it also ends the platter's accessibility value |
 | `Calibration` | calibration glyph and stepper tooltip and accessibility label |
 | `Headphone Level`, `Volume`, the accessibility values in §5 | VoiceOver |
-| `Headphone Limiter` | menu bar item accessibility label and the glyph image's `accessibilityDescription` (`Headphone Limiter, NN dB` while a level shows) |
+| `Headphone Limiter` | menu bar item accessibility label and the glyph image's `accessibilityDescription` |
 | `Headphones` | accessibility label of the suggestion tile's chevron menu |
 | `NSAudioCaptureUsageDescription`: keep the current single sentence | system permission prompt (required by TCC) |
 
@@ -614,18 +593,17 @@ These strings must not reappear:
 
 ## 14. Model contract the UI needs
 
-- **One derived snapshot.** `Limiter` computes a `DisplaySnapshot` (Equatable) once per tick, quantised to the display grain: 1 dB for the number, one segment for the meter, 0.5 % for the gauge. It is published only on change, and only while the popover is open (its window lives on when closed); opening it publishes the current one. The menu bar state is derived from every snapshot, published or not. Its fields:
+- **One derived snapshot.** `Limiter` computes a `DisplaySnapshot` (Equatable) on every change and every 100 ms tick while measuring, quantised to the display grain: 1 dB for the number, one segment for the meter, 0.5 % for the gauge. It is published only on change, and only while the popover is open (its window lives on when closed); opening it publishes the current one. The menu bar state is derived from every snapshot, published or not. Its fields:
   - `deviceUID` (identifies the output; the form closes when it changes) and `deviceName`;
   - `mode`: `noDevice`, `unknown(suggestion)`, `notLimited`, or `limiting`;
   - `enabled`;
-  - `reading`: `.silent`, `.muted`, `.level(Int, zone)`, or `.bound(Int)`; a level or bound at or below `levelFloor` (40 dB) is `.silent`;
-  - `measurementIssue`: nil, `.probablyDenied` or `.tapError(String)`;
+  - `reading`: `.silent`, `.muted`, `.level(Int, Zone)` (measured), or `.bound(Int, Zone)` (a full-scale signal at the current volume); a level or bound at or below `levelFloor` (40 dB) is `.silent`;
   - `volume: Double?`, `ceiling: Double?`, `ceilingEngaged`;
-  - `reductionCount`, `ceilingPushCount` (replacing the `lastReduction` strings);
+  - `ceilingPushCount` (replacing the `lastReduction` strings);
   - `noVolumeControl`.
-- **Measurement issue.** `measurementIssue: probablyDenied / tapError(String)?` is published separately from the reading, whatever the mute state or volume, and `.bound(Int)` carries no cause. `DisplaySnapshot.attention` (nil unless enabled with a profile) derives `noVolumeControl`, then the measurement issue, once for the status glyph and the menu bar variant; the permission button follows `measurementIssue == .probablyDenied` while limiting is on.
-- **Fixtures.** Views take value types only. `PopoverView(snapshot:actions:ui:)` lets the snapshot tool render all 16 states from fixtures, in light, dark and Increase Contrast at 2×, over a `.windowBackground` stand-in, without `Limiter` or `LoudnessTap`.
-- **Capture confirmation.** Capture is confirmed once per session (on the first non-zero sample) and is not reset by device changes. The worst-case states therefore appear only before the first confirmation, or after a tap error. Consent belongs to the code's designated requirement, so that requirement is stored (`captureConfirmedRequirement`). TCC keeps consent against it: a stable signing identity keeps it across builds, and an ad hoc build's requirement is its own cdhash. A later session of code with the same requirement still restarts a silent tap once, but does not raise *probably denied* or the worst-case ceiling: the silence is an app holding the output open (a call or a Web Audio page), not a denial. Revocation is not detected, as within a session.
-- **Worst-case ceiling.** The ceiling assumes a full-scale signal only after a tap error, or while capture is *probably denied* (§5 rules). Otherwise, the bound reading (`.bound(Int)` with `measurementIssue == nil`, state 7) is shown with the loud-music ceiling. A tap error outlasts the tap (a pause, a restart) until a tap actually runs, so state 9 and its ceiling hold until measuring works.
-- **Persisted keys.** `enabled`, `limit.<id>`, `offset.<id>`, `assignments` and `customProfiles` are unchanged. The new keys are additive: `showMenuBarLevel`, `recentProfiles` and `captureConfirmedRequirement`.
-- **Headphone jack.** The built-in jack is never auto-matched: anything from a full-size headphone to a sensitive IEM can be plugged in, 10–25 dB apart at the same volume. Without a stored choice it is an unknown output (state 12) with no suggestion.
+- **Attention.** `DisplaySnapshot.needsAttention` (limiting on, a profile, no volume control) drives both the status glyph and the menu bar's attention variant.
+- **Fixtures.** Views take value types only. `PopoverView(snapshot:actions:ui:)` lets the snapshot tool render all 13 states from fixtures, in light, dark and Increase Contrast at 2×, over a `.windowBackground` stand-in, without `Limiter` or `LoudnessTap`.
+- **Measurement.** The tap runs only while the popover is open and a profile applies: it starts when the popover opens and stops when it closes, so the system's recording indicator shows only then. The System Audio Recording prompt appears on the first opening. The level is A-weighted and averaged over 1 s. No API reports consent: capture is confirmed by the first non-zero sample, once per session, and is not reset by closing the popover or a device change; nothing about it is persisted. Before confirmation, a tap that delivers exact zeros for 3 s is recreated once per opening, because a tap created while the prompt was open stays silent after Allow. A denial is not detected, and a tap error is only logged: the hero keeps the bound.
+- **Ceiling.** It always assumes a full-scale signal: maximum gain = limit − (full-scale level + calibration offset). The measurement only feeds the display; it never moves the volume.
+- **Persisted keys.** `enabled`, `limit.<id>`, `offset.<id>`, `assignments` and `customProfiles` are unchanged. `recentProfiles` is additive. The retired `showMenuBarLevel` and `captureConfirmedRequirement` are no longer read or written; do not reuse them.
+- **Headphone jack.** The built-in jack is never auto-matched: anything from a full-size headphone to a sensitive IEM can be plugged in, 10–25 dB apart at the same volume. Without a stored choice it is an unknown output (state 9) with no suggestion.

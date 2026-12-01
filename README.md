@@ -12,24 +12,11 @@ Requires macOS 26 or later on Apple silicon.
 
 A DMG that is not signed with a Developer ID and notarized is blocked by Gatekeeper when downloaded. Allow it once in System Settings › Privacy & Security.
 
-## Permission
+## How it works
 
-The app needs **System Audio Recording** to measure what is playing. It reads the level of the audio in memory and never records or stores it.
+The volume is capped so that even a full-scale signal stays under your limit. The cap comes from the headphones' specs: sensitivity, impedance, and the voltage of the Mac's headphone jack or of your DAC or amp. Wireless headphones use a nominal 110 dB at full scale, which you can calibrate. The app never raises the volume.
 
-macOS asks on first use. If access is denied, the popover shows **Allow Audio Recording…**, which opens the matching pane in System Settings. Without access, the app still caps the volume for a worst-case, full-scale signal.
-
-## How the estimate works
-
-```
-level (dB SPL) = full-scale level of the headphones on this output
-               + your calibration offset
-               + device volume (dB)
-               + measured signal (A-weighted, dBFS)
-```
-
-- **Full-scale level** comes from the headphones' specs: sensitivity, impedance, and the voltage of the Mac's headphone jack or of your DAC or amp. Wireless headphones use a nominal 110 dB, which you can calibrate.
-- **Measurement** uses a Core Audio process tap. It sees the signal before the device volume is applied, and it only reads audio: it is not in the playback path.
-- **Enforcement.** The volume is capped at the setting that keeps a loud master (−6 dBFS) under your limit, or a full-scale signal when audio cannot be measured. If a passage still measures above the limit, the volume is lowered to 1 dB below it. The app never raises the volume.
+While the popover is open, it shows the loudest the headphones can reach at the current volume (`≤ 77 dB`), or the level of what is playing once it can capture audio. It captures only then, so macOS shows its recording indicator only while the popover is open. It asks for **System Audio Recording** the first time the popover opens, reads the level in memory and never records or stores audio. Without that permission it still limits the volume.
 
 Built-in profiles cover common wired headphones and IEMs, every AirPods model and Beats. AirPods and Beats are recognised automatically. You can add your own headphones from their specs.
 
