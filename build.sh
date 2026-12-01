@@ -37,13 +37,16 @@ readonly scratch=.build/release-app
 readonly app="dist/$name.app"
 readonly dsym="$app.dSYM"
 
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "not a git checkout: the build number is the commit count"
 [[ -z ${NOTARY_PROFILE:-} ]] || { (( make_dmg )) && [[ -n ${SIGN_IDENTITY:-} ]] } \
     || fail "NOTARY_PROFILE needs --dmg and SIGN_IDENTITY"
-# The build number names the commit, so a release must be exactly that commit.
-(( ! make_dmg )) || { git diff --quiet HEAD && [[ -z $(git ls-files --others --exclude-standard) ]] } \
-    || fail "--dmg needs a clean, committed tree"
-build_number=$(git rev-list --count HEAD)
+# The build number is the commit count, so a release must be exactly that commit of a full clone. Other builds work
+# from a source download too, as build 0.
+if (( make_dmg )); then
+    [[ $(git rev-parse --is-shallow-repository 2>/dev/null) == false ]] || fail "--dmg needs a full git clone"
+    { git diff --quiet HEAD && [[ -z $(git ls-files --others --exclude-standard) ]] } \
+        || fail "--dmg needs a clean, committed tree"
+fi
+build_number=$(git rev-list --count HEAD 2>/dev/null) || build_number=0
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$plist") || fail "$plist has no CFBundleShortVersionString"
 executable=$(plutil -extract CFBundleExecutable raw -o - "$plist") || fail "$plist has no CFBundleExecutable"
 
