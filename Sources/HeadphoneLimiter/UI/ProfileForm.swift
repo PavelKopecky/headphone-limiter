@@ -193,7 +193,7 @@ struct ProfileForm: View {
                     }
                 }
             }
-            .background(Design.platter, in: Design.platterShape)
+            .platterBackground()
 
             if showsResult {
                 ResultRow(invalidField: invalidField, level: shownLevel)

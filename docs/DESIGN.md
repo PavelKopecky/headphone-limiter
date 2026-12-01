@@ -96,7 +96,7 @@ These are system semantic colours only. There are no hex values in the app UI; h
 | `unlit` | `.fill.tertiary` | unlit segments |
 | `gaugeTrack` | `.fill` | gauge track from 0 to the ceiling: the Limit slider's track tone |
 | `aboveCeiling` | `.fill.tertiary` | gauge range from the ceiling to 1: one step lighter, as far from the panel as unlit segments from the platter |
-| `platter` | `NSColor.quaternarySystemFill` (not the vibrant `.fill.quaternary`, which draws black on the panel's first frame) | level platter, form group, hover highlight |
+| `platter` | `.fill.quaternary`; on the level platter and form group only once the panel is presented (key), because a vibrant fill draws black on a frame without the panel's backdrop | level platter, form group, hover highlight |
 | `gaugeFill` | `.secondary` | volume fill; lit segments of a bound reading or with limiting off |
 | `restBar` | `.tertiary` | silent rest bar |
 
@@ -198,7 +198,7 @@ It resets when the popover closes. The form also closes when the output changes 
 - Name stack `VStack(alignment: .leading, spacing: 1)`, which fills the row (`maxWidth: .infinity`) instead of a spacer, so a long device name gets every point up to the Options button:
   - device name;
   - `ProfileMenu` label: `Text(profileName)` + `Image(systemName: "chevron.up.chevron.down")` at 8 pt semibold in the label's `.secondary`, as system borderless pop-ups draw it, with `.menuIndicator(.hidden)` and `.fixedSize()`;
-  - on hover, a `platter` capsule behind the label, only while it is enabled;
+  - on hover, a `.fill.quaternary` capsule behind the label, only while it is enabled;
   - the label is disabled while the form is open, and hidden in the unknown-output and no-output states.
 - `OptionsMenu` (`ellipsis`).
 - The switch, trailing-most: `Toggle(isOn:)`, `.toggleStyle(.switch)`, `.controlSize(.small)`, `.labelsHidden()`. It is disabled (not hidden) when no profile applies, and then shows off whatever `enabled` holds, because nothing is limited; the stored setting is untouched.

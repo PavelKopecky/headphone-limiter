@@ -33,12 +33,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 private struct LivePopover: View {
     @ObservedObject var display: ValueStore<DisplaySnapshot>
     let actions: LimiterActions
-    @StateObject private var ui = PopoverUIState()
+    @StateObject private var ui = PopoverUIState(isPresented: false)
 
     var body: some View {
         PopoverView(snapshot: display.value, actions: actions, ui: ui)
             .background(
                 PanelKeyObserver { isKey in
+                    ui.isPresented = isKey
                     if isKey {
                         actions.popoverDidAppear()
                     } else {

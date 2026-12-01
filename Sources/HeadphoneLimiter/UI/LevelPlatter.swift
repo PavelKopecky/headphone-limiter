@@ -46,7 +46,7 @@ struct LevelPlatter: View {
                 .motion(.marker, value: limit)
         }
         .padding(Design.platterPadding)
-        .background(Design.platter, in: Design.platterShape)
+        .platterBackground()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Headphone Level")
         .accessibilityValue(accessibilityValue)

@@ -12,10 +12,13 @@ final class PopoverUIState: ObservableObject {
     @Published var page: Page
     /// "Calibrate…" was chosen: the calibration row shows even at a zero offset.
     @Published var isCalibrating: Bool
+    /// The panel is open (its window is key); see `platterBackground()`.
+    @Published var isPresented: Bool
 
-    init(page: Page = .main, isCalibrating: Bool = false) {
+    init(page: Page = .main, isCalibrating: Bool = false, isPresented: Bool = true) {
         self.page = page
         self.isCalibrating = isCalibrating
+        self.isPresented = isPresented
     }
 
     var isFormOpen: Bool {
@@ -64,6 +67,7 @@ struct PopoverView: View {
         .padding(Design.outerPadding)
         .frame(width: Design.popoverWidth, alignment: .topLeading)
         .motion(.mode, value: layout)
+        .environment(\.panelIsPresented, ui.isPresented)
         .onChange(of: snapshot.deviceUID) {
             // The form belongs to the output it was opened for: saving a new profile assigns it to the current one.
             if ui.isFormOpen { ui.page = .main }

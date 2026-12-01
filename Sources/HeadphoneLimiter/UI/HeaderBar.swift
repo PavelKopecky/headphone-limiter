@@ -143,7 +143,7 @@ private struct ProfileMenu: View {
         .menuIndicator(.hidden)
         .fixedSize(horizontal: false, vertical: true)
         .padding(Design.hoverPadding)
-        .background(Capsule().fill(Design.platter).opacity(isEnabled && hover.isHovering ? 1 : 0))
+        .background(Capsule().fill(.fill.quaternary).opacity(isEnabled && hover.isHovering ? 1 : 0))
         .padding(.leading, -Design.hoverPadding.leading)
         .onHover { hover.isHovering = $0 }
     }
