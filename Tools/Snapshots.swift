@@ -56,13 +56,13 @@ enum Snapshots {
         }
     }
 
-    /// Every menu bar variant, with a level, with its room blank, and without it.
+    /// Every menu bar variant, with a level and without it.
     private static var menuBarVariants: some View {
         let variants: [MenuBarState] = [
-            MenuBarState(variant: .active, level: .value(72)), MenuBarState(variant: .active, level: .value(104)),
-            MenuBarState(variant: .active, level: .blank), MenuBarState(variant: .active, level: .none),
-            MenuBarState(variant: .attention, level: .value(72)), MenuBarState(variant: .attention, level: .blank),
-            MenuBarState(variant: .disabled, level: .none), MenuBarState(variant: .inactive, level: .none),
+            MenuBarState(variant: .active, level: 72), MenuBarState(variant: .active, level: 104),
+            MenuBarState(variant: .active, level: nil), MenuBarState(variant: .attention, level: 72),
+            MenuBarState(variant: .attention, level: nil), MenuBarState(variant: .disabled, level: nil),
+            MenuBarState(variant: .inactive, level: nil),
         ]
         return HStack(spacing: 16) {
             ForEach(variants.indices, id: \.self) { MenuBarLabel(state: variants[$0]) }

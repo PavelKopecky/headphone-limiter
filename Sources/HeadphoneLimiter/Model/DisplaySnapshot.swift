@@ -112,22 +112,9 @@ struct MenuBarState: Equatable {
         case inactive
     }
 
-    /// The text beside the glyph. While an output is limited, its room is kept whether or not there is a level, so
-    /// the item does not change width when playback pauses or the output mutes.
-    enum Level: Equatable {
-        /// The glyph alone: Show Level in Menu Bar is off, or no output is being limited.
-        case none
-        /// Room for a level, with no measurement to show.
-        case blank
-        case value(Int)
-
-        var value: Int? {
-            if case .value(let level) = self { level } else { nil }
-        }
-    }
-
     var variant: Variant
-    var level: Level
+    /// The measured level beside the glyph; nil shows the glyph alone.
+    var level: Int?
 }
 
 extension MenuBarState {
@@ -141,14 +128,11 @@ extension MenuBarState {
             variant = !snapshot.enabled ? .disabled : snapshot.attention != nil ? .attention : .active
         }
 
-        guard snapshot.showMenuBarLevel, snapshot.enabled, snapshot.mode.profile != nil else {
-            level = .none
-            return
-        }
-        if case .level(let level, _) = snapshot.reading {
-            self.level = .value(level)
+        level = if snapshot.showMenuBarLevel, snapshot.enabled, snapshot.mode.profile != nil,
+                   case .level(let level, _) = snapshot.reading {
+            level
         } else {
-            level = .blank
+            nil
         }
     }
 }

@@ -9,14 +9,14 @@ struct MenuBarLabel: View {
     var body: some View {
         Image(nsImage: MenuBarGlyph.image(state))
             .accessibilityLabel("Headphone Limiter")
-            .accessibilityValue(state.level.value.map { "\($0) dB" } ?? "")
+            .accessibilityValue(state.level.map { "\($0) dB" } ?? "")
     }
 }
 
 /// The template image of the menu bar item: the app icon's motif, five meter bars under a ceiling line, and the level
 /// text in the menu bar font. Drawn in code so it is sharp at every scale. Coordinates are in points, y down; the glyph
-/// fills an 18 × 16 canvas, and a level widens it by the room of the widest level, `000 dB`, with the text
-/// trailing-aligned in it. AppKit may run an image's drawing handler on any thread, so the drawing is nonisolated.
+/// fills an 18 × 16 canvas, and a level widens it by the text's width; its digits are of one width, so only a third
+/// digit changes it. AppKit may run an image's drawing handler on any thread, so the drawing is nonisolated.
 @MainActor
 enum MenuBarGlyph {
     /// The ceiling line and the bars, which differ by display scale.
@@ -54,14 +54,10 @@ enum MenuBarGlyph {
     private nonisolated static let levelSpacing: CGFloat = 4
     /// The level's cap height is centred on the glyph's ink, from the ceiling's top to the bars' bottom.
     private nonisolated static let levelCentre: CGFloat = 9
-    private static let levelRoom = ceil(CTLineGetTypographicBounds(levelLine("000 dB"), nil, nil, nil))
-
     static func image(_ state: MenuBarState) -> NSImage {
-        let text: String? = switch state.level {
-        case .none, .blank: nil
-        case .value(let level): "\(level) dB"
-        }
-        let width = state.level == .none ? size.width : size.width + levelSpacing + levelRoom
+        let text = state.level.map { "\($0) dB" }
+        let width = text.map { size.width + levelSpacing + ceil(CTLineGetTypographicBounds(levelLine($0), nil, nil, nil)) }
+            ?? size.width
         let image = NSImage(size: NSSize(width: width, height: size.height), flipped: true) { [variant = state.variant] bounds in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             draw(variant, text: text, in: bounds, context: context)

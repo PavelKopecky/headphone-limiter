@@ -568,7 +568,7 @@ final class Limiter: LimiterActions {
         let state = MenuBarState(snapshot)
         let shown = menuBar.value
         // Only a level changing to another level waits for its 2 Hz turn.
-        if menuBarLevelDue || state.variant != shown.variant || state.level.value == nil || shown.level.value == nil {
+        if menuBarLevelDue || state.variant != shown.variant || state.level == nil || shown.level == nil {
             menuBar.update(state)
         }
     }

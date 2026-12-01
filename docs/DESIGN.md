@@ -448,7 +448,7 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 
 **Level text** is shown when "Show Level in Menu Bar" is on and the state is 1, 2, 3, 6 or 10 (a real measurement):
 - format `72 dB`, the menu bar font with monospaced digits;
-- while limiting is on with a profile (states 1–10, 16), its room is kept at the width of `000 dB`, with the level trailing-aligned in it and nothing there when silent, muted or worst case, so the item never changes width on a pause, a mute or 99 ↔ 100 dB; with the setting off, limiting off, an unknown output or the inactive variant, the item is the glyph alone (those change only by user action or an output change);
+- otherwise the item is the glyph alone, with no room kept for a level, so a paused or muted output takes no more menu bar space than the glyph; with monospaced digits, the width changes only when the level appears or goes, or gains a third digit;
 - glyph and level are one template image (`MenuBarGlyph`), because a menu bar extra's label cannot reserve room with a layout: the level sits 4 pt after the glyph's canvas, its cap height centred on the glyph's ink (y 9), its origin on whole device pixels.
 
 **Performance.** The label observes a derived `MenuBarState` (variant + `Int?` level). It is published only when the value changes, and the level is throttled to at most 2 Hz. The label never observes the 10 Hz feed.
