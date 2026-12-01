@@ -133,7 +133,7 @@ enum Design {
 /// modifiers below, which read the Reduce Motion setting.
 @MainActor
 enum Motion {
-    /// The hero number rolling to a new value.
+    /// The custom form's full-volume result rolling to a new value.
     case numeric
     /// Number, rest bar and muted glyph replacing each other.
     case heroSwap

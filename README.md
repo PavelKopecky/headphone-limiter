@@ -11,11 +11,12 @@ Requires macOS 26 or later on Apple silicon.
 
 ## Install
 
-1. Open `Headphone Limiter <version>.dmg` and drag Headphone Limiter to Applications.
-2. Open it. It lives in the menu bar and has no Dock icon.
-3. Choose your headphones from the menu under the output's name, and set the limit.
+1. Download `Headphone Limiter <version>.dmg` from [Releases](https://github.com/PavelKopecky/headphone-limiter/releases), or build it yourself (see [Building](#building)).
+2. Open the DMG and drag Headphone Limiter to Applications.
+3. Open it. It lives in the menu bar and has no Dock icon.
+4. Choose your headphones from the menu under the output's name, and set the limit.
 
-A DMG that is not signed with a Developer ID and notarized is blocked by Gatekeeper when downloaded. Allow it once in System Settings › Privacy & Security.
+macOS blocks an app that is not signed with a Developer ID and notarized. Try to open it once, then click **Open Anyway** in System Settings › Privacy & Security. Such a build also asks for System Audio Recording again after every update.
 
 ## How it works
 
@@ -29,6 +30,8 @@ Built-in profiles cover common wired headphones and IEMs, every AirPods model an
 
 - **It is an estimate, not a measurement at your ear.** Profiles use nominal specs. Fit and seal, ear-pad wear, unit-to-unit variance, EQ, spatial audio and the processing inside wireless headphones all change the real level. Use calibration to correct for a known offset.
 - **It is not a medical or hearing-protection device.**
+- **Wired presets assume the Mac's own headphone jack.** A USB DAC or headphone amp can drive the same headphones up to about 10 dB louder. For one, select the preset, choose **Duplicate** in the profile menu, and enter the DAC's or amp's output voltage.
+- **The profile belongs to the output, not to the headphones.** When you plug different headphones into the same jack, choose them again in the menu.
 - It can only limit an output whose volume macOS can set. For an output with a fixed volume, the menu bar item shows a warning.
 
 ## Building
