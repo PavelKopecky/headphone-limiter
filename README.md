@@ -11,7 +11,7 @@ Requires macOS 26 or later on Apple silicon.
 
 ## Install
 
-1. Download `Headphone Limiter <version>.dmg` from [Releases](https://github.com/PavelKopecky/headphone-limiter/releases), or build it yourself (see [Building](#building)).
+1. Download the DMG from [Releases](https://github.com/PavelKopecky/headphone-limiter/releases), or build it yourself (see [Building](#building)).
 2. Open the DMG and drag Headphone Limiter to Applications.
 3. Open it. It lives in the menu bar and has no Dock icon.
 4. Choose your headphones from the menu under the output's name, and set the limit.
