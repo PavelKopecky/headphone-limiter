@@ -29,7 +29,7 @@ final class Limiter: LimiterActions {
     /// created while the System Audio Recording prompt was open stays silent after Allow.
     private static let silentTicksBeforeRestart = 30
 
-    /// What the popover shows; published only when it changes, and only while the popover is open.
+    /// What the popover shows; published only when it changes.
     private(set) lazy var display = ValueStore(makeSnapshot())
     /// What the menu bar item shows.
     private(set) lazy var menuBar = ValueStore(MenuBarState(display.value))
@@ -463,8 +463,9 @@ final class Limiter: LimiterActions {
 
     private func publish() {
         let snapshot = makeSnapshot()
-        // The closed popover's window lives on; updating it would re-render it for nobody. Opening it publishes.
-        if popoverVisible { display.update(snapshot) }
+        // Also while the popover is closed, so it never opens on an old snapshot. Without the tap's ticks that is only
+        // the rare device and volume change.
+        display.update(snapshot)
         menuBar.update(MenuBarState(snapshot))
     }
 
