@@ -148,12 +148,7 @@ struct CalibrationRow: View {
 
             Stepper(
                 "Calibration",
-                value: Binding(
-                    get: { offset },
-                    set: { offset in
-                        if offset == 0 { Haptics.alignment() }
-                        actions.setOffset(offset)
-                    }),
+                value: Binding(get: { offset }, set: actions.setOffset),
                 in: LimitPolicy.offsetRange)
                 .labelsHidden()
                 .opacity(enabled ? 1 : Design.disabledControlOpacity)
@@ -184,20 +179,11 @@ struct PermissionButton: View {
 }
 
 extension LimiterActions {
-    /// Sets the limit from any input (slider, keys, scroll wheel, VoiceOver), clamped to its range, with a haptic tick
-    /// on every 5 dB.
+    /// Sets the limit from any input (slider, keys, scroll wheel, VoiceOver), clamped to its range.
     func changeLimit(from current: Int, to proposed: Int) {
         let limit = proposed.clamped(to: LimitPolicy.limitRange)
         guard limit != current else { return }
-        if limit % 5 == 0 { Haptics.alignment() }
         setLimit(limit)
-    }
-}
-
-@MainActor
-enum Haptics {
-    static func alignment() {
-        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
     }
 }
 

@@ -510,7 +510,7 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 11. Recents: up to 3 in the dropdown, new key `recentProfiles` ([String]).
 12. "Duplicate …" for wired presets.
 13. Scroll over the platter or the Limit row changes the limit by ±1 dB per wheel notch, and by 1 dB per 8 pt of trackpad delta accumulated within one gesture; momentum after the fingers lift is ignored. Use a hover-scoped local `.scrollWheel` monitor, installed on appear and removed on disappear.
-14. Haptic `.alignment` feedback on the limit at every 5 dB, and on the calibration stepper at 0.
+14. No haptic feedback on the limit or the calibration stepper (owner decision: it distracts).
 15. ←/→ adjusts the limit while the popover is key and no text field has focus.
 
 ### Later (out of scope now; product decisions need the owner)
