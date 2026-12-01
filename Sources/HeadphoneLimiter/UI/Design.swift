@@ -119,6 +119,10 @@ enum Design {
     static let disabledControlOpacity = 0.5
     static let mutedFillOpacity = 0.3
     static let gaugeFill = HierarchicalShapeStyle.secondary
+    /// The level platter, form group and hover highlight. A plain system fill rather than the vibrant `.fill.quaternary`:
+    /// a vibrant fill blends with the panel's backdrop, and the panel's first frame after opening has none yet, so the
+    /// platter flashed black before turning grey.
+    static let platter = Color(nsColor: .quaternarySystemFill)
 }
 
 /// The animations of docs/DESIGN.md §2.6, each with its Reduce Motion form. Views animate only through the

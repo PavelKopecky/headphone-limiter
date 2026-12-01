@@ -193,7 +193,7 @@ struct ProfileForm: View {
                     }
                 }
             }
-            .background(.fill.quaternary, in: Design.platterShape)
+            .background(Design.platter, in: Design.platterShape)
 
             if showsResult {
                 ResultRow(invalidField: invalidField, level: shownLevel)
