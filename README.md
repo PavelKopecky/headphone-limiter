@@ -49,3 +49,7 @@ Set `SIGN_IDENTITY` to a code-signing identity (`security find-identity -v -p co
 The release binary is stripped. The symbols of the latest build are in `dist/Headphone Limiter.app.dSYM`, and `--dmg` also writes `dist/Headphone Limiter <version> (<build>).dSYM.zip`, which later builds leave in place. Keep that file with each release to symbolicate its crash reports.
 
 Development notes are in [CLAUDE.md](CLAUDE.md). The design specification is [docs/DESIGN.md](docs/DESIGN.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
