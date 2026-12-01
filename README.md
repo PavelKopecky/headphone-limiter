@@ -22,7 +22,7 @@ macOS blocks an app that is not signed with a Developer ID and notarized. Try to
 
 The volume is capped so that even a full-scale signal stays under your limit. The cap comes from the headphones' specs: sensitivity, impedance, and the voltage of the Mac's headphone jack or of your DAC or amp. Wireless headphones use a nominal 110 dB at full scale, which you can calibrate. The app never raises the volume.
 
-While the popover is open, it shows the loudest the headphones can reach at the current volume (`≤ 77 dB`), or the level of what is playing once it can capture audio. It captures only then, so macOS shows its recording indicator only while the popover is open. It asks for **System Audio Recording** the first time the popover opens, reads the level in memory and never records or stores audio. Without that permission it still limits the volume.
+While the popover is open, it shows the level of what is playing. It captures audio only then, so macOS shows its recording indicator only while the popover is open. It asks for **System Audio Recording** the first time the popover opens, reads the level in memory and never records or stores audio. Without that permission it still limits the volume.
 
 Built-in profiles cover common wired headphones and IEMs, every AirPods model and Beats. AirPods and Beats are recognised automatically. Headphones it does not recognise, including anything on the headphone jack, are capped with a generic profile, and the menu bar icon shows a warning, until you choose what they are. You can add your own headphones from their specs.
 

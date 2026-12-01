@@ -87,7 +87,6 @@ enum Design {
 
     static let heroNumber = Font.system(size: 44, weight: .semibold)
     static let heroUnit = Font.system(size: 17, weight: .medium)
-    static let heroPrefix = Font.system(size: 26, weight: .regular)
     static let statusGlyph = Font.system(size: 17)
     static let statusCircleGlyph = Font.system(size: 14, weight: .semibold)
     static let mutedGlyph = Font.system(size: 28)

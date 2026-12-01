@@ -8,7 +8,7 @@ This spec is binding.
 2. **One platter.** Only the level (number + meter) sits on a platter. Everything else sits directly on the panel.
 3. **State is colour + shape + glyph.** Every colour cue has a non-colour twin (position, glyph or opacity), to satisfy Differentiate Without Colour.
 4. **Closed text inventory (§13).** No string outside it may be rendered.
-5. **Stable geometry.** OK, loud, over, silent, muted and bound share one layout. The window resizes only on a mode change: form, unknown output, not limited, no output, or calibration row.
+5. **Stable geometry.** OK, loud, over, silent and muted share one layout. The window resizes only on a mode change: form, unknown output, not limited, no output, or calibration row.
 
 ---
 
@@ -70,7 +70,6 @@ The typeface is SF Pro, default design, everywhere. No Rounded design. Every num
 | Profile pop-up label | `.subheadline` (11), `.secondary`, `lineLimit(1)`, middle truncation |
 | Hero number | `.system(size: 44, weight: .semibold)` |
 | Hero unit `dB` | `.system(size: 17, weight: .medium)`, `.secondary` |
-| Hero `≤` prefix | `.system(size: 26, weight: .regular)`, `.secondary` |
 | Status glyph | `.system(size: 17)`, palette rendering |
 | Limit label | `.body` (13) |
 | Limit value | `.body`, `.secondary` |
@@ -101,8 +100,8 @@ These are system semantic colours only. There are no hex values in the app UI; h
 
 Rules:
 - Zone colours are applied to fills and glyphs only, never to text. The hero number stays `.primary`, or `.secondary` when disabled.
-- Segment colour is positional: each lit segment takes the zone of the highest level it shows, its upper edge, except the top lit segment, which takes the reading's own zone (`.level(Int, Zone)` or `.bound(Int, Zone)`, from the unrounded level). The top segment therefore always matches the reading's zone: 81 at limit 85 reaches yellow, 86 reaches red.
-- Zone colours show only while limiting is on, for a measurement and a bound alike. Limiting off (state 8) lights its segments in `.secondary`: 40 % zone colours were too faint to show the position in light mode.
+- Segment colour is positional: each lit segment takes the zone of the highest level it shows, its upper edge, except the top lit segment, which takes the reading's own zone (`.level(Int, Zone)`, from the unrounded level). The top segment therefore always matches the reading's zone: 81 at limit 85 reaches yellow, 86 reaches red.
+- Zone colours show only while limiting is on. Limiting off (state 8) lights its segments in `.secondary`: 40 % zone colours were too faint to show the position in light mode.
 - Over the limit is reachable only without a volume control (state 7) or with limiting off (state 8): the ceiling holds a full-scale signal at the limit.
 - Increase Contrast and Reduce Transparency come from the hierarchical styles and system glass. There are no custom branches.
 
@@ -128,7 +127,7 @@ Every animation goes through one helper, which reads `@Environment(\.accessibili
 |---|---|---|
 | Hero number | none: it changes up to 10 times a second, so it updates in place | none |
 | Form result | `.contentTransition(.numericText(value:))`, `.snappy(duration: 0.25)`, keyed on the **rounded Int** | `.opacity`, 0.2 s |
-| Number ↔ rest bar ↔ muted glyph; `≤` appearing or leaving (bound ↔ measured, the digits slide) | `.transition(.blurReplace)`, `.smooth(duration: 0.25)` | `.opacity` |
+| Number ↔ rest bar ↔ muted glyph | `.transition(.blurReplace)`, `.smooth(duration: 0.25)` | `.opacity` |
 | Meter lit count | not animated (meters are instant) | same |
 | Limit marker / ceiling marker position; ceiling marker appearing (opacity) | `.smooth(duration: 0.2)` | same |
 | Gauge fill | `.smooth(duration: 0.2)` | `.easeOut(duration: 0.15)` |
@@ -204,7 +203,6 @@ Closing the popover clears `isCalibrating` but keeps an open form with what was 
 ### 4.2 Level platter
 
 **Hero row.** `HStack(alignment: .firstTextBaseline, spacing: 3)`, fixed height 52, pulled up by `heroTopTrim` into the platter padding:
-- `≤` for a bound (§5, state 6);
 - the number, the rest bar or the muted glyph;
 - `dB`;
 - `Spacer`;
@@ -258,11 +256,11 @@ The UI reads one derived mode, computed in the model and published only when it 
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | Measuring | capture confirmed, tap running, measured level ≤ limit − 5 | accent / profile / on | `72 dB` primary | lit, green | — | normal | shown | glyph |
 | 2 | Near limit | limit − 5 < level ≤ limit + 0.5 | same | `83 dB` | reaches the yellow band | — | normal | shown | same |
-| 3 | At ceiling | volume at most 0.35 dB (`ceilingMargin` + `tolerance`) under the ceiling, or a ceiling push in the last 2 s | same | as 1, 2 or 6 | as the reading | — | marker orange, pulses per push | shown | same |
+| 3 | At ceiling | volume at most 0.35 dB (`ceilingMargin` + `tolerance`) under the ceiling, or a ceiling push in the last 2 s | same | as 1, 2 or 4 | as the reading | — | marker orange, pulses per push | shown | same |
 | 4 | Silent | measuring with no signal, or volume 0, or a level at or below 40 dB; not muted | same | rest bar + `dB` tertiary | all unlit | — | normal | shown | same |
 | 5 | Muted | device muted | same | `speaker.slash.fill` 28 pt `.secondary` in the number slot; `dB` hidden | all unlit | — | fill opacity 0.3 | shown | same |
-| 6 | Bound | capture not confirmed this session, or this opening's tap not running yet (starting or failed) | same | `≤ 77 dB`, `≤` `.secondary`, number primary | as 1 and 2 | — | normal | shown | same |
-| 7 | No volume control | profile applies, device has no settable volume | same | the fixed level (measured or bound) | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention badge |
+| 6 | Not measured yet | capture not confirmed this session, or this opening's tap not running yet (starting or failed) | same | rest bar, as 4 | all unlit | — | normal | shown | same |
+| 7 | No volume control | profile applies, device has no settable volume | same | the fixed level, measured | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention badge |
 | 8 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
 | 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | as 1 or 8 by the switch, with `headphones` / hidden / live (it turns the Generic cap on and off) | replaced by choice tiles (§6); the Generic Headphones ceiling applies meanwhile | — | — | — | — | glyph + attention badge |
 | 10 | Not limited | stored "none", or auto-classified speakers / HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
@@ -271,8 +269,8 @@ The UI reads one derived mode, computed in the model and published only when it 
 | 13 | Calibrating | "Calibrate…" chosen, or offset ≠ 0 | unchanged | live | live | live | live | calibration row shown | unchanged |
 
 Rules:
-- Audio is measured only while the popover is open and a profile applies, so the system's recording indicator shows only then (§14). Each opening shows the bound (6) until its tap runs; after the first non-zero sample of the session, the hero shows the measurement (1, 2, 4).
-- The bound is the loudest the output can reach at the current volume: a full-scale signal. A tap error is only logged; the bound stays.
+- Audio is measured only while the popover is open and a profile applies, so the system's recording indicator shows only then (§14). Each opening shows the rest bar (6) until its tap runs; after the first non-zero sample of the session, the hero shows the measurement (1, 2, 4).
+- No number is shown until something is measured: an estimate from the volume alone read as a measurement. A tap error is only logged; the rest bar stays.
 - The ceiling always assumes a full-scale signal. The measurement never moves the volume.
 - An unknown output (9) is capped with Generic Headphones, at Generic's own limit and offset, until the user chooses. The menu bar shows the attention badge while Generic applies, whether as this fallback or chosen.
 - The status glyph shows only in state 7 while limiting is on: the app cannot lower the volume, so the reading may be over the limit.
@@ -283,7 +281,7 @@ Rules:
 
 | Element | Label | Value | Notes |
 |---|---|---|---|
-| Platter (one element, children ignored) | "Headphone Level" | "72 decibels" or "At most 77 decibels", followed by ", limit 85" while limiting is on / "Silent" / "Muted"; then the status glyph's label when it shows, e.g. "109 decibels, limit 85, No Volume Control" | trait `.updatesFrequently` |
+| Platter (one element, children ignored) | "Headphone Level" | "72 decibels", followed by ", limit 85" while limiting is on / "Silent" / "Muted"; then the status glyph's label when it shows, e.g. "109 decibels, limit 85, No Volume Control" | trait `.updatesFrequently` |
 | Status glyph | not an element of its own: its label ("No Volume Control") is part of the platter's value | — | tooltip: the label |
 | Gauge | "Volume" | "62 percent, maximum 70 percent" | |
 | Status circle | — | — | `.accessibilityHidden(true)`; the pop-up conveys the profile |
@@ -522,7 +520,6 @@ Nothing outside this list may be rendered. A string not on this list is a bug.
 | `<profile name>` | pop-up label | the profile determines the estimate; it is the dropdown's value |
 | `Not Headphones` | pop-up label, right tile, menu item | the one name for "this output is not limited" |
 | hero digits, `dB` | hero | the reading |
-| `≤` | hero | marks a bound, not a measurement |
 | `Limit` | limit row | without it the slider is ambiguous next to the volume gauge |
 | `NN dB` | limit row | the value being set |
 | `+N dB` / `0 dB` / `−N dB` | calibration row | the calibration value |
@@ -576,6 +573,7 @@ These strings must not reappear:
 - the gain readout (`−31.8 dB`)
 - "Lowered … / Held at …" lines
 - "Maximum level"
+- the `≤ 77 dB` bound before anything is measured (an estimate from the volume alone, read as a measurement)
 - "Not X?"
 - "What is connected?"
 - form titles
@@ -597,13 +595,13 @@ These strings must not reappear:
   - `deviceUID` (identifies the output; the form closes when it changes) and `deviceName`;
   - `mode`: `noDevice`, `unknown(suggestion)`, `notLimited`, or `limiting`;
   - `enabled`;
-  - `reading`: `.silent`, `.muted`, `.level(Int, Zone)` (measured), or `.bound(Int, Zone)` (a full-scale signal at the current volume); a level or bound at or below `levelFloor` (40 dB) is `.silent`;
+  - `reading`: `.silent`, `.muted` or `.level(Int, Zone)` (measured); nothing measured yet, or a level at or below `levelFloor` (40 dB), is `.silent`;
   - `volume: Double?`, `ceiling: Double?`, `ceilingEngaged`;
   - `ceilingPushCount` (replacing the `lastReduction` strings);
   - `noVolumeControl`.
 - **Attention.** `DisplaySnapshot.needsAttention` (limiting on, a profile, no volume control) drives both the status glyph and the menu bar's attention variant.
 - **Fixtures.** Views take value types only. `PopoverView(snapshot:actions:ui:)` lets the snapshot tool render all 13 states from fixtures, in light, dark and Increase Contrast at 2×, over a `.windowBackground` stand-in, without `Limiter` or `LoudnessTap`.
-- **Measurement.** The tap runs only while the popover is open and a profile applies: it starts when the popover opens and stops when it closes, so the system's recording indicator shows only then. The System Audio Recording prompt appears on the first opening. The level is A-weighted and averaged over 1 s. No API reports consent: capture is confirmed by the first non-zero sample, once per session, and is not reset by closing the popover or a device change; nothing about it is persisted. Before confirmation, a tap that delivers exact zeros for 3 s is recreated once per opening, because a tap created while the prompt was open stays silent after Allow. A denial is not detected, and a tap error is only logged: the hero keeps the bound.
+- **Measurement.** The tap runs only while the popover is open and a profile applies: it starts when the popover opens and stops when it closes, so the system's recording indicator shows only then. The System Audio Recording prompt appears on the first opening. The level is A-weighted and averaged over 1 s. No API reports consent: capture is confirmed by the first non-zero sample, once per session, and is not reset by closing the popover or a device change; nothing about it is persisted. Before confirmation, a tap that delivers exact zeros for 3 s is recreated once per opening, because a tap created while the prompt was open stays silent after Allow. A denial is not detected, and a tap error is only logged: the hero keeps the rest bar.
 - **Ceiling.** It always assumes a full-scale signal: maximum gain = limit − (full-scale level + calibration offset). The measurement only feeds the display; it never moves the volume.
 - **Persisted keys.** `enabled`, `limit.<id>`, `offset.<id>`, `assignments` and `customProfiles` are unchanged. `recentProfiles` is additive. The retired `showMenuBarLevel` and `captureConfirmedRequirement` are no longer read or written; do not reuse them.
 - **Headphone jack.** The built-in jack is never auto-matched: anything from a full-size headphone to a sensitive IEM can be plugged in, 10–25 dB apart at the same volume. Without a stored choice it is an unknown output (state 9) with no suggestion, capped with Generic Headphones until the user chooses.

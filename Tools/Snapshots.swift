@@ -207,8 +207,6 @@ private let fixtures: [Fixture] = [
     // At volume 0, which a dB-reporting output reads as silent: no gauge fill.
     Fixture("04-silent") { $0.reading = .silent; $0.volume = 0 },
     Fixture("05-muted") { $0.reading = .muted },
-    // Capture not confirmed yet in this session: the loudest the output can get at this volume.
-    Fixture("06-bound") { $0.reading = .bound(77, .ok) },
     // Nothing can be enforced: the fixed output level can be over the limit.
     Fixture("07-no-volume-control") {
         $0.deviceName = "USB Audio DAC"
@@ -304,7 +302,7 @@ private let fixtures: [Fixture] = [
         $0.mode = .limiting(preset("airPodsPro2"))
         $0.limit = 70
         $0.offset = 15
-        $0.reading = .bound(70, .loud)
+        $0.reading = .level(70, .loud)
         $0.volume = 0.04
         $0.ceiling = 0.04
         $0.ceilingEngaged = true
@@ -332,7 +330,7 @@ private let fixtures: [Fixture] = [
         $0.mode = .limiting(preset("airPodsPro2"))
         $0.enabled = false
         $0.offset = 15
-        $0.reading = .bound(121, .over)
+        $0.reading = .level(121, .over)
         $0.volume = 0.95
         $0.ceiling = nil
     },

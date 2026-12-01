@@ -43,16 +43,14 @@ struct DisplaySnapshot: Equatable {
         case over
     }
 
-    /// What the hero shows. Audio is measured only while the popover is open, and only once capture works.
+    /// What the hero shows. Audio is measured only while the popover is open.
     enum Reading: Equatable {
-        /// No profile, the volume all the way down, no signal, or a level at or below `levelFloor`.
+        /// Nothing measured: no profile, capture not confirmed yet in this session, the volume all the way down, no
+        /// signal, or a level at or below `levelFloor`.
         case silent
         case muted
         /// Measured level in dB SPL.
         case level(Int, Zone)
-        /// The loudest the output can get at the current volume (a full-scale signal), in dB SPL: capture is not
-        /// confirmed yet in this session.
-        case bound(Int, Zone)
     }
 
     /// The output's Core Audio UID, which identifies it; nil with no output.

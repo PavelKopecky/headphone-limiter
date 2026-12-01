@@ -10,25 +10,17 @@ struct LevelPlatter: View {
     let needsAttention: Bool
 
     private var meterLevel: Int? {
-        switch reading {
-        case .level(let level, _), .bound(let level, _): level
-        case .silent, .muted: nil
-        }
+        if case .level(let level, _) = reading { level } else { nil }
     }
 
     /// Zone colours only while limiting.
     private var meterZone: DisplaySnapshot.Zone? {
-        guard enabled else { return nil }
-        return switch reading {
-        case .level(_, let zone), .bound(_, let zone): zone
-        case .silent, .muted: nil
-        }
+        if enabled, case .level(_, let zone) = reading { zone } else { nil }
     }
 
     private var accessibilityValue: String {
         let value = switch reading {
         case .level(let level, _): "\(level) decibels"
-        case .bound(let level, _): "At most \(level) decibels"
         case .silent: "Silent"
         case .muted: "Muted"
         }
@@ -58,53 +50,43 @@ struct LevelPlatter: View {
     }
 }
 
-/// `≤`, the number, the rest bar or the muted glyph, and `dB`, on one baseline that stays put in every state.
+/// The number, the rest bar or the muted glyph, and `dB`, on one baseline that stays put in every state.
 private struct HeroReading: View {
     let reading: DisplaySnapshot.Reading
     let enabled: Bool
 
     private enum Slot: Equatable {
-        case number(Int, bound: Bool)
+        case number(Int)
         case rest
         case muted
     }
 
     private var slot: Slot {
         switch reading {
-        case .level(let level, _): .number(level, bound: false)
-        case .bound(let level, _): .number(level, bound: true)
+        case .level(let level, _): .number(level)
         case .silent: .rest
         case .muted: .muted
         }
     }
 
-    /// Changes only when different content takes the slot or `≤` comes or goes, not when the number does.
+    /// Changes only when different content takes the slot, not when the number does.
     private var slotKind: Int {
         switch slot {
-        case .number(_, bound: false): 0
-        case .number(_, bound: true): 1
-        case .rest: 2
-        case .muted: 3
+        case .number: 0
+        case .rest: 1
+        case .muted: 2
         }
     }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Design.heroSpacing) {
             switch slot {
-            case .number(let level, let bound):
-                HStack(alignment: .firstTextBaseline, spacing: Design.heroSpacing) {
-                    if bound {
-                        Text(verbatim: "≤")
-                            .font(Design.heroPrefix)
-                            .foregroundStyle(.secondary)
-                            .motionTransition(.heroSwap)
-                    }
-                    Text(level, format: .number)
-                        .font(Design.heroNumber)
-                        .monospacedDigit()
-                        .foregroundStyle(enabled ? .primary : .secondary)
-                }
-                .motionTransition(.heroSwap)
+            case .number(let level):
+                Text(level, format: .number)
+                    .font(Design.heroNumber)
+                    .monospacedDigit()
+                    .foregroundStyle(enabled ? .primary : .secondary)
+                    .motionTransition(.heroSwap)
             case .rest:
                 HeroPlaceholder {
                     Capsule()

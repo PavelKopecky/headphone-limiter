@@ -497,25 +497,16 @@ final class Limiter: LimiterActions {
             jack: jack)
     }
 
-    /// The measured level once capture works, else the loudest the output can get at the current volume (a full-scale
-    /// signal). Without a volume control the output is at a fixed level.
+    /// The measured level; silent until capture works. Without a volume control the output is at a fixed level.
     private func reading() -> DisplaySnapshot.Reading {
         if isMuted { return .muted }
         let gain = gain ?? 0
-        guard let calibratedFullScale, gain.isFinite else { return .silent }
+        guard measuring, let calibratedFullScale, let signalLevel, gain.isFinite else { return .silent }
 
-        guard measuring else {
-            return displayed(calibratedFullScale + gain).map { .bound($0.rounded, $0.zone) } ?? .silent
-        }
-        guard let signalLevel, let level = displayed(calibratedFullScale + gain + signalLevel) else { return .silent }
-        return .level(level.rounded, level.zone)
-    }
-
-    /// A level as the display rounds it, with its zone; nil at or below the display's floor.
-    private func displayed(_ level: Double) -> (rounded: Int, zone: DisplaySnapshot.Zone)? {
+        let level = calibratedFullScale + gain + signalLevel
         let rounded = Int(level.rounded())
-        guard rounded > DisplaySnapshot.levelFloor else { return nil }
-        return (rounded, LimitPolicy.zone(level: level, limit: limit))
+        guard rounded > DisplaySnapshot.levelFloor else { return .silent }
+        return .level(rounded, LimitPolicy.zone(level: level, limit: limit))
     }
 
     /// The ceiling as a volume slider position; nil when nothing is enforced. Converting dB to a slider position asks
