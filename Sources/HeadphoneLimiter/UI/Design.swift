@@ -119,35 +119,14 @@ enum Design {
     static let disabledControlOpacity = 0.5
     static let mutedFillOpacity = 0.3
     static let gaugeFill = HierarchicalShapeStyle.secondary
-}
-
-extension EnvironmentValues {
-    /// Whether the panel is on screen with its backdrop. False from the moment it closes until it opens again.
-    var panelIsPresented: Bool {
-        get { self[PanelIsPresentedKey.self] }
-        set { self[PanelIsPresentedKey.self] = newValue }
-    }
-}
-
-private struct PanelIsPresentedKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-extension View {
-    /// The vibrant platter fill of the level platter and the form group. A vibrant fill blends with the panel's
-    /// backdrop, which the first frame of an opening panel can lack, and it then draws black; so it is left out until
-    /// the panel is presented.
-    func platterBackground() -> some View {
-        modifier(PlatterBackground())
-    }
-}
-
-private struct PlatterBackground: ViewModifier {
-    @Environment(\.panelIsPresented) private var isPresented
-
-    func body(content: Content) -> some View {
-        content.background(.fill.quaternary.opacity(isPresented ? 1 : 0), in: Design.platterShape)
-    }
+    /// The level platter and the form group: a plain tint, matched to what the vibrant `.fill.quaternary` gives on the
+    /// panel (about 4 % white in dark mode). A vibrant fill blends with the panel's backdrop, which the panel can lack
+    /// for a frame after it opens, and then draws black.
+    static let platter = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.04)
+            : NSColor(white: 0, alpha: 0.04)
+    })
 }
 
 /// The animations of docs/DESIGN.md §2.6, each with its Reduce Motion form. Views animate only through the
