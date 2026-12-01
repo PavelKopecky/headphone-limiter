@@ -8,7 +8,9 @@ struct DisplaySnapshot: Equatable {
         case noDevice
         /// A headphone-like output (jack, USB, Bluetooth) with no match and no stored choice.
         case unknown(suggestion: HeadphoneProfile?)
-        /// Chosen as not headphones, or classified as speakers, HDMI, DisplayPort, AirPlay, virtual or aggregate.
+        /// The Mac's own speakers: not limited, and there is nothing to choose.
+        case builtInSpeakers
+        /// Chosen as not headphones, or classified as HDMI, DisplayPort, AirPlay, virtual or aggregate.
         case notLimited
         case limiting(HeadphoneProfile)
 
@@ -23,7 +25,7 @@ struct DisplaySnapshot: Equatable {
             switch self {
             case .limiting(let profile): profile
             case .unknown: .generic
-            case .noDevice, .notLimited: nil
+            case .noDevice, .builtInSpeakers, .notLimited: nil
             }
         }
     }
@@ -97,7 +99,7 @@ enum MenuBarState: Equatable {
 
     init(_ snapshot: DisplaySnapshot) {
         switch snapshot.mode {
-        case .noDevice, .notLimited:
+        case .noDevice, .builtInSpeakers, .notLimited:
             self = .inactive
         case .unknown:
             self = snapshot.enabled ? .attention : .disabled

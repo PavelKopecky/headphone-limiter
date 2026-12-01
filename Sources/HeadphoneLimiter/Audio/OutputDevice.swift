@@ -6,7 +6,9 @@ import Foundation
 struct OutputDevice {
     enum Kind: Equatable {
         case headphoneJack, usb, bluetooth
-        /// Built-in speakers, HDMI, DisplayPort, AirPlay, Thunderbolt, virtual and aggregate devices, …
+        /// The Mac's own speakers: never headphones, so never limited.
+        case builtInSpeakers
+        /// HDMI, DisplayPort, AirPlay, Thunderbolt, virtual and aggregate devices, …
         case notHeadphones
     }
 
@@ -61,7 +63,7 @@ struct OutputDevice {
         case kAudioDeviceTransportTypeBuiltIn:
             let headphones = UInt32(0x6864_706E) // 'hdpn'
             return dataSource == headphones || uid.localizedCaseInsensitiveContains("headphone")
-                ? .headphoneJack : .notHeadphones
+                ? .headphoneJack : .builtInSpeakers
         case kAudioDeviceTransportTypeUSB:
             return .usb
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE:

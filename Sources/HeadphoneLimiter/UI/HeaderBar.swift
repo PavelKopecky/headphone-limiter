@@ -24,7 +24,7 @@ struct HeaderBar: View, Equatable {
         switch mode {
         case .noDevice: "speaker.slash.fill"
         case .unknown: "headphones"
-        case .notLimited: "speaker.wave.2.fill"
+        case .builtInSpeakers, .notLimited: "speaker.wave.2.fill"
         case .limiting(let profile): profile.symbol
         }
     }
@@ -37,7 +37,7 @@ struct HeaderBar: View, Equatable {
     private var showsProfileMenu: Bool {
         switch mode {
         case .limiting, .notLimited: true
-        case .noDevice, .unknown: false
+        case .noDevice, .builtInSpeakers, .unknown: false
         }
     }
 

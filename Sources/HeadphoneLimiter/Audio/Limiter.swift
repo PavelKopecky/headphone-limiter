@@ -268,6 +268,10 @@ final class Limiter: LimiterActions {
 
     private func resolveMode() {
         mode = device.map { device in
+            // A stored choice never applies to the speakers. Where the jack is a data source of the same device, the
+            // jack's choice is stored under the same UID.
+            if device.kind == .builtInSpeakers { return .builtInSpeakers }
+
             switch settings.assignment(forDevice: device.uid) {
             case .notLimited:
                 return .notLimited
@@ -291,6 +295,8 @@ final class Limiter: LimiterActions {
     /// What an output is without a stored choice.
     private func automaticMode(for device: OutputDevice) -> DisplaySnapshot.Mode {
         switch device.kind {
+        case .builtInSpeakers:
+            return .builtInSpeakers
         case .notHeadphones:
             return .notLimited
         case .headphoneJack:

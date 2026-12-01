@@ -239,8 +239,14 @@ private let fixtures: [Fixture] = [
         $0.ceiling = nil
     },
     Fixture("10-not-limited") {
-        $0.deviceName = "MacBook Pro Speakers"
+        $0.deviceName = "DELL U2723QE"
         $0.mode = .notLimited
+        $0.reading = .silent
+        $0.ceiling = nil
+    },
+    Fixture("10-built-in-speakers") {
+        $0.deviceName = "MacBook Pro Speakers"
+        $0.mode = .builtInSpeakers
         $0.reading = .silent
         $0.ceiling = nil
     },

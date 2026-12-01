@@ -263,7 +263,8 @@ The UI reads one derived mode, computed in the model and published only when it 
 | 7 | No volume control | profile applies, device has no settable volume | same | the fixed level, measured | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention badge |
 | 8 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
 | 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | as 1 or 8 by the switch, with `headphones` / hidden / live (it turns the Generic cap on and off) | replaced by choice tiles (§6); the Generic Headphones ceiling applies meanwhile | — | — | — | — | glyph + attention badge |
-| 10 | Not limited | stored "none", or auto-classified speakers / HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 10 | Not limited | stored "none", or auto-classified HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 10a | Built-in speakers | the Mac's own speakers, whatever is stored for the output (a jack that is a data source of the same device stores its choice under the same UID) | as 10, pop-up hidden | header only | — | — | — | — | glyph at 40 % alpha |
 | 11 | No output device | device == nil | `.fill.tertiary` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
 | 12 | Custom profile form | New / Edit / Duplicate | header stays; pop-up disabled | replaced by the form (§7) | — | — | — | — | unchanged |
 | 13 | Calibrating | "Calibrate…" chosen, or offset ≠ 0 | unchanged | live | live | live | live | calibration row shown | unchanged |
@@ -474,7 +475,7 @@ At 1× (the drawing handler reads the context's scale), the half-point edges wou
 ### Must (this release)
 1. Dropdown (§8), replacing the "Not X?" link and the full-list picker.
 2. Rest bar replacing "––". Muted and no-volume-control are shown as distinct states.
-3. Auto-classify obvious non-headphones as *not limited*: built-in speakers (`'ispk'`), HDMI, DisplayPort, AirPlay, virtual and aggregate devices, and Apple Bluetooth speakers by product ID (Beats Pill). Only the jack, USB and Bluetooth can reach *unknown*.
+3. Never limit the built-in speakers (any built-in data source other than `'hdpn'`), and offer no profile for them. Auto-classify other obvious non-headphones as *not limited*: HDMI, DisplayPort, AirPlay, virtual and aggregate devices, and Apple Bluetooth speakers by product ID (Beats Pill). Only the jack, USB and Bluetooth can reach *unknown*.
 4. Bluetooth product-ID matching for AirPods and Beats, with a name fallback. This drives auto-match and the tile suggestion.
 5. Open at Login (SMAppService, default off), About, and Quit ⌘Q in the Options menu.
 6. The custom menu bar glyph with its variants.
@@ -593,7 +594,7 @@ These strings must not reappear:
 
 - **One derived snapshot.** `Limiter` computes a `DisplaySnapshot` (Equatable) on every change and every 100 ms tick while measuring, quantised to the display grain: 1 dB for the number, one segment for the meter, 0.5 % for the gauge. It is published only on change, and only while the popover is open (its window lives on when closed); opening it publishes the current one. The menu bar state is derived from every snapshot, published or not. Its fields:
   - `deviceUID` (identifies the output; the form closes when it changes) and `deviceName`;
-  - `mode`: `noDevice`, `unknown(suggestion)`, `notLimited`, or `limiting`;
+  - `mode`: `noDevice`, `unknown(suggestion)`, `builtInSpeakers`, `notLimited`, or `limiting`;
   - `enabled`;
   - `reading`: `.silent`, `.muted` or `.level(Int, Zone)` (measured); nothing measured yet, or a level at or below `levelFloor` (40 dB), is `.silent`;
   - `volume: Double?`, `ceiling: Double?`, `ceilingEngaged`;

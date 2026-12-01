@@ -24,7 +24,7 @@ The volume is capped so that even a full-scale signal stays under your limit. Th
 
 While the popover is open, it shows the level of what is playing. It captures audio only then, so macOS shows its recording indicator only while the popover is open. It asks for **System Audio Recording** the first time the popover opens, reads the level in memory and never records or stores audio. Without that permission it still limits the volume.
 
-Built-in profiles cover common wired headphones and IEMs, every AirPods model and Beats. AirPods and Beats are recognised automatically. Headphones it does not recognise, including anything on the headphone jack, are capped with a generic profile, and the menu bar icon shows a warning, until you choose what they are. You can add your own headphones from their specs.
+Built-in profiles cover common wired headphones and IEMs, every AirPods model and Beats. AirPods and Beats are recognised automatically. Headphones it does not recognise, including anything on the headphone jack, are capped with a generic profile, and the menu bar icon shows a warning, until you choose what they are. You can add your own headphones from their specs. The Mac's own speakers are never limited.
 
 ## Limitations
 

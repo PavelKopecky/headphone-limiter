@@ -44,7 +44,7 @@ struct PopoverView: View {
     private var layout: Layout {
         if ui.isFormOpen { return .form }
         return switch snapshot.mode {
-        case .noDevice, .notLimited: .headerOnly
+        case .noDevice, .builtInSpeakers, .notLimited: .headerOnly
         case .unknown: .tiles
         case .limiting: .main
         }
@@ -84,7 +84,7 @@ struct PopoverView: View {
                 ui.page = .form(ProfileDraft())
             }
             .motionTransition(.mode)
-        case (.main, .noDevice), (.main, .notLimited):
+        case (.main, .noDevice), (.main, .builtInSpeakers), (.main, .notLimited):
             EmptyView()
         }
     }
