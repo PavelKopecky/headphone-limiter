@@ -127,7 +127,8 @@ Every animation goes through one helper, which reads `@Environment(\.accessibili
 
 | What | Animation | Reduce Motion |
 |---|---|---|
-| Hero number | `.contentTransition(.numericText(value:))`, `.snappy(duration: 0.25)`, keyed on the **rounded Int** | `.opacity`, 0.2 s |
+| Hero number | none: it changes up to 10 times a second, so it updates in place | none |
+| Form result | `.contentTransition(.numericText(value:))`, `.snappy(duration: 0.25)`, keyed on the **rounded Int** | `.opacity`, 0.2 s |
 | Number ↔ rest bar ↔ muted glyph; `≤` appearing or leaving (bound ↔ measured, the digits slide) | `.transition(.blurReplace)`, `.smooth(duration: 0.25)` | `.opacity` |
 | Meter lit count | not animated (meters are instant) | same |
 | Limit marker / ceiling marker position; ceiling marker appearing (opacity) | `.smooth(duration: 0.2)` | same |

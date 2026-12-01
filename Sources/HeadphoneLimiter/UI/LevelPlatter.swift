@@ -99,7 +99,6 @@ private struct HeroReading: View {
                         .font(Design.heroNumber)
                         .monospacedDigit()
                         .foregroundStyle(enabled && !bound ? .primary : .secondary)
-                        .numericTransition(level)
                 }
                 .motionTransition(.heroSwap)
             case .rest:

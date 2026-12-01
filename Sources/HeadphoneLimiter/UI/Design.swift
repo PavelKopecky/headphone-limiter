@@ -126,7 +126,7 @@ enum Design {
 @MainActor
 enum Motion {
     /// The hero number rolling to a new value.
-    case heroNumber
+    case numeric
     /// Number, rest bar and muted glyph replacing each other.
     case heroSwap
     /// Limit and ceiling markers moving.
@@ -142,7 +142,7 @@ enum Motion {
 
     func animation(reduced: Bool) -> Animation {
         switch self {
-        case .heroNumber: reduced ? .easeInOut(duration: 0.2) : .snappy(duration: 0.25)
+        case .numeric: reduced ? .easeInOut(duration: 0.2) : .snappy(duration: 0.25)
         case .heroSwap, .row: reduced ? .easeInOut(duration: 0.2) : .smooth(duration: 0.25)
         case .marker: .smooth(duration: 0.2)
         case .gaugeFill: reduced ? .easeOut(duration: 0.15) : .smooth(duration: 0.2)
@@ -157,7 +157,7 @@ enum Motion {
         return switch self {
         case .heroSwap, .mode: AnyTransition(.blurReplace)
         case .row: .opacity.combined(with: .move(edge: .top))
-        case .heroNumber, .marker, .gaugeFill, .gaugeDrop, .statusCircle: .opacity
+        case .numeric, .marker, .gaugeFill, .gaugeDrop, .statusCircle: .opacity
         }
     }
 }
@@ -233,7 +233,7 @@ private struct NumericTransition: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(value)))
-            .motion(.heroNumber, value: value)
+            .motion(.numeric, value: value)
     }
 }
 
