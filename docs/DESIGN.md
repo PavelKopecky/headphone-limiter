@@ -166,7 +166,7 @@ Local UI state lives in `final class PopoverUIState: ObservableObject` (`@StateO
 - `page` (`.main` / `.form(ProfileDraft)`);
 - `isCalibrating`.
 
-It resets when the popover closes. The form also closes when the output changes (`DisplaySnapshot.deviceUID`), because saving a new profile assigns it to the current output. Delete's arming lives in the draft (`ProfileDraft.isDeleteArmed`), which owns the form's state.
+Closing the popover clears `isCalibrating` but keeps an open form with what was typed, because looking up a spec in another app closes the popover. The form closes when the output changes (`DisplaySnapshot.deviceUID`), because saving a new profile assigns it to the current output. Delete's arming lives in the draft (`ProfileDraft.isDeleteArmed`), which owns the form's state.
 
 ---
 

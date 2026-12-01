@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The popover, fed by the engine's published snapshot. Its local state resets whenever it closes.
+/// The popover, fed by the engine's published snapshot.
 private struct LivePopover: View {
     @ObservedObject var display: ValueStore<DisplaySnapshot>
     let actions: LimiterActions
@@ -42,7 +42,7 @@ private struct LivePopover: View {
                         actions.popoverDidAppear()
                     } else {
                         actions.popoverDidDisappear()
-                        ui.reset()
+                        ui.popoverDidClose()
                     }
                 })
     }

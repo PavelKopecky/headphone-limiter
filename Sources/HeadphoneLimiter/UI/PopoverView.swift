@@ -22,8 +22,9 @@ final class PopoverUIState: ObservableObject {
         if case .form = page { true } else { false }
     }
 
-    func reset() {
-        page = .main
+    /// The popover closed. An open form stays, with what was typed, because looking up a spec elsewhere closes the
+    /// popover; it closes when the output changes instead.
+    func popoverDidClose() {
         isCalibrating = false
     }
 }
