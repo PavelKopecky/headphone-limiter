@@ -315,7 +315,7 @@ private extension View {
 
         return padding(.horizontal, Design.fieldWellPadding.width)
             .padding(.vertical, Design.fieldWellPadding.height)
-            .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: Design.fieldWellRadius, style: .continuous))
+            .background(Design.faintFill, in: RoundedRectangle(cornerRadius: Design.fieldWellRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: Design.fieldWellRadius + ring, style: .continuous)
                     .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: ring)

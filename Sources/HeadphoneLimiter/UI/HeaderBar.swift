@@ -90,7 +90,7 @@ private struct StatusCircle: View {
             .foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .symbolReplaceTransition()
             .frame(width: Design.statusCircle, height: Design.statusCircle)
-            .background(Circle().fill(active ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.fill.tertiary)))
+            .background(Circle().fill(active ? Color.accentColor : Design.faintFill))
             .motion(.statusCircle, value: active)
             .motion(.statusCircle, value: symbol)
             .accessibilityHidden(true)

@@ -118,14 +118,26 @@ enum Design {
     static let disabledControlOpacity = 0.5
     static let mutedFillOpacity = 0.3
     static let gaugeFill = HierarchicalShapeStyle.secondary
-    /// The level platter and the form group: a plain tint, matched to what the vibrant `.fill.quaternary` gives on the
-    /// panel (about 6 % white in dark mode). A vibrant fill blends with the panel's backdrop, which the panel can lack
-    /// for a frame after it opens, and then draws black.
-    static let platter = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            ? NSColor(white: 1, alpha: 0.06)
-            : NSColor(white: 0, alpha: 0.04)
-    })
+
+    // Fills that can appear as the panel opens or grows are plain tints, not the vibrant `.fill` styles. A vibrant fill
+    // blends with the panel's backdrop, which lags for a frame, and then draws black.
+
+    /// The level platter and the form group, matched to what `.fill.quaternary` gives on the panel.
+    static let platter = tint(dark: 0.06, light: 0.04)
+    /// The volume track up to the ceiling: the Limit slider's own track tone.
+    static let gaugeTrack = Color(nsColor: .systemFill)
+    /// The volume track above the ceiling, the form's field wells and the inactive status circle, matched to what
+    /// `.fill.tertiary` gives on the panel.
+    static let faintFill = tint(dark: 0.065, light: 0.045)
+
+    /// White at `dark` opacity in dark mode, black at `light` opacity in light mode.
+    private static func tint(dark: Double, light: Double) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? NSColor(white: 1, alpha: dark)
+                : NSColor(white: 0, alpha: light)
+        })
+    }
 }
 
 /// The animations of docs/DESIGN.md §2.6, each with its Reduce Motion form. Views animate only through the

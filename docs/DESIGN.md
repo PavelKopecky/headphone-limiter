@@ -91,9 +91,11 @@ These are system semantic colours only. There are no hex values in the app UI; h
 | `attention` | `Color.orange` | attention glyph, ceiling marker when engaged, form issue icon |
 | accent | `Color.accentColor` | status circle (active), slider fill, switch, Save |
 | `unlit` | `.fill.tertiary` | unlit segments |
-| `gaugeTrack` | `.fill` | gauge track from 0 to the ceiling: the Limit slider's track tone |
-| `aboveCeiling` | `.fill.tertiary` | gauge range from the ceiling to 1: one step lighter, as far from the panel as unlit segments from the platter |
-| `platter` | plain 6 % white (dark) or 4 % black (light), matched to the vibrant `.fill.quaternary` on the panel; a vibrant fill draws black on a frame without the panel's backdrop | level platter, form group |
+| `gaugeTrack` | plain `NSColor.systemFill` (10 % white or black): the Limit slider's track tone | gauge track from 0 to the ceiling |
+| `faintFill` | plain 6.5 % white (dark) or 4.5 % black (light), matched to the vibrant `.fill.tertiary` on the panel | gauge range from the ceiling to 1 (one step lighter, as far from the panel as unlit segments from the platter); form field wells; status circle when inactive |
+| `platter` | plain 6 % white (dark) or 4 % black (light), matched to the vibrant `.fill.quaternary` on the panel | level platter, form group |
+
+A fill that can appear as the panel opens or grows is a plain tint, never a vibrant `.fill` style: a vibrant fill blends with the panel's backdrop, which lags for a frame, and then draws black. Canvas drawing (the meter) is not vibrant.
 | hover highlight | `.fill.quaternary` (drawn only on hover, so never on the opening frame) | profile pop-up |
 | `gaugeFill` | `.secondary` | volume fill; lit segments with limiting off |
 | `restBar` | `.tertiary` | silent rest bar |
@@ -191,7 +193,7 @@ Closing the popover clears `isCalibrating` but keeps an open form with what was 
 
 - `StatusCircle`. The glyph is the profile's `symbol`:
   - `headphones`, `airpods`, `airpods.gen3`, `airpods.gen4`, `airpodspro`, `airpods.pro`, `airpodsmax`, `earpods`, `earbuds`, `beats.headphones`, `beats.earphones`, `beats.fitpro`, `beats.solobuds`, `beats.studiobuds`, `beats.studiobuds.plus`, `beats.powerbeats.pro`, `beats.powerbeats.pro.2` (all verified to exist; `airpods.gen4.anc` does **not** exist, so use `airpods.gen4` for both AirPods 4 models);
-  - the circle is accent with a white glyph when limiting is on and a profile applies, otherwise `.fill.tertiary` with a `.secondary` glyph.
+  - the circle is accent with a white glyph when limiting is on and a profile applies, otherwise `faintFill` with a `.secondary` glyph.
 - Name stack `VStack(alignment: .leading, spacing: 1)`, which fills the row (`maxWidth: .infinity`) instead of a spacer, so a long device name gets every point up to the Options button:
   - device name;
   - `ProfileMenu` label: `Text(profileName)` + `Image(systemName: "chevron.up.chevron.down")` at 8 pt semibold in the label's `.secondary`, as system borderless pop-ups draw it, with `.menuIndicator(.hidden)` and `.fixedSize()`;
@@ -223,7 +225,7 @@ Levels at or below 40 dB (the meter's floor, `DisplaySnapshot.levelFloor`) read 
 The gauge and the Limit row are the rows of one `Grid` with three columns: label or glyph · track or slider · value. The volume track and the Limit slider therefore share both ends. The calibration row (§4.5) is an `HStack` below the grid that ends at the same trailing edge.
 
 `speaker.fill` (13 pt `.secondary`, leading in the first column: the row's label, aligned with `Limit` and the calibration glyph) · track · nothing in the value column. There is no knob, no end glyph and no dB readout.
-- **Track:** capsule in `.fill` up to the ceiling and `.fill.tertiary` from the ceiling to the end (without a ceiling, all `.fill`).
+- **Track:** capsule in `gaugeTrack` up to the ceiling and `faintFill` from the ceiling to the end (without a ceiling, all `gaugeTrack`).
 - **Fill:** from 0 to the volume, `gaugeFill`, minimum width 4; none at volume 0.
 - **Ceiling marker:** at `maxVolumeFraction`, `.secondary`. It turns `attention` and pulses when engaged. It moves live while the Limit slider is dragged; that live link is the explanation. It fades in and out as limiting turns on and off.
 - **Hidden** when the device has no volume control.
@@ -261,11 +263,11 @@ The UI reads one derived mode, computed in the model and published only when it 
 | 5 | Muted | device muted | same | `speaker.slash.fill` 28 pt `.secondary` in the number slot; `dB` hidden | all unlit | — | fill opacity 0.3 | shown | same |
 | 6 | Not measured yet | capture not confirmed this session, or this opening's tap not running yet (starting or failed) | same | rest bar, as 4 | all unlit | — | normal | shown | same |
 | 7 | No volume control | profile applies, device has no settable volume | same | the fixed level, measured | zone colours, may reach red | orange triangle | hidden | shown | glyph + attention badge |
-| 8 | Limiting disabled | switch off | `.fill.tertiary` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
+| 8 | Limiting disabled | switch off | `faintFill` / profile / off | number `.secondary` | lit segments monochrome `.secondary`, no limit marker | — | no above-ceiling range, no marker | shown; only the slider and stepper at 0.5 opacity, still adjustable; labels and values unchanged | slashed glyph |
 | 9 | Unknown output | headphone-like output (jack, USB, Bluetooth), no match, no stored choice | as 1 or 8 by the switch, with `headphones` / hidden / live (it turns the Generic cap on and off) | replaced by choice tiles (§6); the Generic Headphones ceiling applies meanwhile | — | — | — | — | glyph + attention badge |
-| 10 | Not limited | stored "none", or auto-classified HDMI / DisplayPort / AirPlay / virtual / aggregate | `.fill.tertiary` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 10 | Not limited | stored "none", or auto-classified HDMI / DisplayPort / AirPlay / virtual / aggregate | `faintFill` + `speaker.wave.2.fill` (the tile's and menu item's `speaker.wave.2`) / `Not Headphones` / off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
 | 10a | Built-in speakers | the Mac's own speakers, whatever is stored for the output (a jack that is a data source of the same device stores its choice under the same UID) | as 10, pop-up hidden | header only | — | — | — | — | glyph at 40 % alpha |
-| 11 | No output device | device == nil | `.fill.tertiary` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
+| 11 | No output device | device == nil | `faintFill` + `speaker.slash.fill`; name slot `No Output`; pop-up hidden; switch off, disabled | header only | — | — | — | — | glyph at 40 % alpha |
 | 12 | Custom profile form | New / Edit / Duplicate | header stays; pop-up disabled | replaced by the form (§7) | — | — | — | — | unchanged |
 | 13 | Calibrating | "Calibrate…" chosen, or offset ≠ 0 | unchanged | live | live | live | live | calibration row shown | unchanged |
 
@@ -325,7 +327,7 @@ The form replaces everything below the header. The header stays, with its pop-up
 ```
 
 **Rows** are `HStack { Text(label); Spacer(); field; unit }`:
-- Numeric fields are `TextField("", text:)` with `.textFieldStyle(.plain)` in a `.fill.tertiary` well, trailing alignment, width 64. The unit is `.secondary`.
+- Numeric fields are `TextField("", text:)` with `.textFieldStyle(.plain)` in a `faintFill` well, trailing alignment, width 64. The unit is `.secondary`.
 - Name is flexible and trailing-aligned, one line with tail truncation while not editing, labelled by its row label `Name` (no prompt), and is focused on appear.
 - One `@FocusState` over the four fields drives the system focus ring around the focused well (`focusRing`).
 

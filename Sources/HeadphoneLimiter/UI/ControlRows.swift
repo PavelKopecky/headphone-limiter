@@ -39,10 +39,10 @@ struct VolumeGauge: View {
                     // The Limit slider's track tone up to the ceiling, one step lighter above it: out of reach.
                     HStack(spacing: 0) {
                         Rectangle()
-                            .fill(.fill)
+                            .fill(Design.gaugeTrack)
                             .frame(width: width * (ceiling ?? 1))
                         Rectangle()
-                            .fill(.fill.tertiary)
+                            .fill(Design.faintFill)
                     }
                     .frame(height: Design.gaugeTrackHeight)
                     .clipShape(Capsule())
