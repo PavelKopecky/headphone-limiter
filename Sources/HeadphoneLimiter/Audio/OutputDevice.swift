@@ -14,8 +14,9 @@ struct OutputDevice {
     struct VolumeControl {
         /// The elements carrying the volume: the main element, or the individual channels when there is none.
         let elements: [AudioObjectPropertyElement]
-        /// Whether the driver has a dB scale (true for the built-in jack; often false for Bluetooth).
-        let reportsDecibels: Bool
+        /// The top of the driver's dB scale, nil without one (the built-in jack has one; Bluetooth often does not).
+        /// Gains are relative to it, so full volume is 0 dB, as the profiles' full-scale levels assume.
+        let maxDecibels: Double?
         let isSettable: Bool
     }
 
@@ -98,13 +99,13 @@ struct OutputDevice {
             default: AudioValueRange())
         return VolumeControl(
             elements: elements,
-            reportsDecibels: range.map { $0.mMaximum > $0.mMinimum } ?? false,
+            maxDecibels: range.flatMap { $0.mMaximum > $0.mMinimum ? $0.mMaximum : nil },
             isSettable: id.isSettable(scalarAddress(first)))
     }
 
     // MARK: Live state
 
-    /// Volume gain in dB of the loudest element, or nil without a volume control.
+    /// Volume gain in dB below full volume of the loudest element, or nil without a volume control.
     func gainDecibels() -> Double? {
         volumeControl.flatMap { control in control.elements.compactMap { gain(of: $0, control) }.max() }
     }
@@ -121,11 +122,11 @@ struct OutputDevice {
 
     /// Volume slider position (0…1) that corresponds to a gain in dB. Channels of one device share a volume curve.
     func volumeScalar(forGain gain: Double) -> Double {
-        guard let control = volumeControl, control.reportsDecibels, let element = control.elements.first else {
+        guard let control = volumeControl, let maxDecibels = control.maxDecibels, let element = control.elements.first else {
             return Taper.scalar(gain: gain)
         }
 
-        var value = Float32(gain)
+        var value = Float32(gain + maxDecibels)
         var address = propertyAddress(
             kAudioDevicePropertyVolumeDecibelsToScalar, scope: kAudioObjectPropertyScopeOutput, element: element)
         var size = UInt32(MemoryLayout<Float32>.size)
@@ -133,29 +134,31 @@ struct OutputDevice {
         return status == noErr ? Double(value) : Taper.scalar(gain: gain)
     }
 
-    /// Sets the gain of the loudest element to `target` dB and moves every other element by the same step, so a
-    /// balance set between per-channel volumes survives. Returns whether every write succeeded.
+    /// Lowers the gain of the loudest element to `target` dB and moves every other element by the same step, so a
+    /// balance set between per-channel volumes survives. It never raises the volume: a target at or above the current
+    /// gain writes nothing. Returns whether every write succeeded.
     func setGain(_ target: Double) -> Bool {
         guard let control = volumeControl, control.isSettable, let current = gainDecibels() else { return false }
 
         let step = target - current
+        guard step < 0 else { return true }
         let written = control.elements.map { element in
             guard let gain = gain(of: element, control) else { return false }
             let address = propertyAddress(
-                control.reportsDecibels ? kAudioDevicePropertyVolumeDecibels : kAudioDevicePropertyVolumeScalar,
+                control.maxDecibels != nil ? kAudioDevicePropertyVolumeDecibels : kAudioDevicePropertyVolumeScalar,
                 scope: kAudioObjectPropertyScopeOutput, element: element)
-            let value = control.reportsDecibels ? gain + step : Taper.scalar(gain: gain + step)
+            let value = control.maxDecibels.map { gain + step + $0 } ?? Taper.scalar(gain: gain + step)
             return id.write(address, Float32(value)) == noErr
         }
         return !written.contains(false)
     }
 
     private func gain(of element: AudioObjectPropertyElement, _ control: VolumeControl) -> Double? {
-        guard control.reportsDecibels else { return scalar(of: element).map(Taper.gain(scalar:)) }
+        guard let maxDecibels = control.maxDecibels else { return scalar(of: element).map(Taper.gain(scalar:)) }
         return id.read(
             propertyAddress(kAudioDevicePropertyVolumeDecibels, scope: kAudioObjectPropertyScopeOutput, element: element),
             default: Float32(0)
-        ).map(Double.init)
+        ).map { Double($0) - maxDecibels }
     }
 
     private func scalar(of element: AudioObjectPropertyElement) -> Double? {
